@@ -31,19 +31,10 @@ function App() {
   return null;
 }
 
-function CsrfFetcher() {
-  useEffect(() => {
-    fetch('/api/csrf-token', { credentials: 'include' }).catch(() => {});
-  }, []);
-  return null;
-}
-
-
   return (
 
     
     <Router>
-      <CsrfFetcher />
       <TokenHandler />
       <MotionConfig reducedMotion="user">
         <Routes>

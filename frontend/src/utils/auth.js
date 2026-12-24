@@ -17,13 +17,6 @@ if (!BASE_URL) {
 }
 export const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || BASE_URL.replace(/\/api\/?$/, "");
 
-function getCookie(name) {
-  const value = `; ${document.cookie}`;
-  const parts = value.split(`; ${name}=`);
-  if (parts.length === 2) return parts.pop().split(';').shift();
-  return null;
-}
-
 const api = axios.create({
   baseURL: BASE_URL,
   withCredentials: true,
@@ -33,6 +26,35 @@ const refreshClient = axios.create({
   baseURL: BASE_URL,
   withCredentials: true,
 });
+
+const csrfClient = axios.create({
+  baseURL: BASE_URL,
+  withCredentials: true,
+});
+
+let csrfToken = null;
+let csrfTokenFetchedAt = 0;
+let csrfTokenPromise = null;
+
+const ensureCsrfToken = async () => {
+  const tokenIsFresh = Date.now() - csrfTokenFetchedAt < 50 * 60 * 1000;
+  if (csrfToken && tokenIsFresh) return csrfToken;
+
+  if (!csrfTokenPromise) {
+    csrfTokenPromise = csrfClient.get('/csrf-token')
+      .then(({ data }) => {
+        if (!data?.csrfToken) throw new Error('The server did not provide a CSRF token.');
+        csrfToken = data.csrfToken;
+        csrfTokenFetchedAt = Date.now();
+        return csrfToken;
+      })
+      .finally(() => {
+        csrfTokenPromise = null;
+      });
+  }
+
+  return csrfTokenPromise;
+};
 
 let isRefreshing = false;
 let refreshSubscribers = [];
@@ -48,9 +70,9 @@ const subscribeRefresh = (cb) => {
 
 const refreshSession = async () => {
   try {
-    const csrfToken = getCookie('_csrf');
+    const token = await ensureCsrfToken();
     await refreshClient.post("/auth/refresh", {}, {
-      headers: { 'X-CSRF-Token': csrfToken }
+      headers: { 'X-CSRF-Token': token }
     });
     return true;
   } catch (err) {
@@ -58,15 +80,12 @@ const refreshSession = async () => {
   }
 };
 
-api.interceptors.request.use((config) => {
+api.interceptors.request.use(async (config) => {
   config.withCredentials = true;
 
   const method = config.method?.toLowerCase();
   if (['post', 'patch', 'put', 'delete'].includes(method)) {
-    const csrfToken = getCookie('_csrf');
-    if (csrfToken) {
-      config.headers['X-CSRF-Token'] = csrfToken;
-    }
+    config.headers['X-CSRF-Token'] = await ensureCsrfToken();
   }
 
   if (import.meta.env.DEV) {
@@ -91,6 +110,19 @@ api.interceptors.response.use(
         message: errorData?.error || errorData?.message || error.message,
         url: originalRequest?.url
       });
+    }
+
+    if (
+      status === 403 &&
+      errorData?.error === 'Invalid CSRF token' &&
+      originalRequest &&
+      !originalRequest._csrfRetry
+    ) {
+      originalRequest._csrfRetry = true;
+      csrfToken = null;
+      csrfTokenFetchedAt = 0;
+      originalRequest.headers['X-CSRF-Token'] = await ensureCsrfToken();
+      return api(originalRequest);
     }
 
     if (
