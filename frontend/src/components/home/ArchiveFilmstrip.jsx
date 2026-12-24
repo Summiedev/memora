@@ -1,4 +1,4 @@
-import { BookOpenText, CalendarHeart, Image, LockKeyhole } from "lucide-react";
+import { ArrowUpRight, BookOpenText, CalendarHeart, Image, LockKeyhole } from "lucide-react";
 import { createElement } from "react";
 
 const archiveItems = [
@@ -33,7 +33,7 @@ const ArchiveFilmstrip = () => (
             <div><h3>{title}</h3><p>{text}</p></div>
           </article>
         ))}
-        <a className="text-link" href="/register">Add your first memory <span aria-hidden="true">↗</span></a>
+        <a className="text-link" href="/register">Add your first memory <ArrowUpRight size={16} aria-hidden="true" /></a>
       </div>
     </div>
   </section>

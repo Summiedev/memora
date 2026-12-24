@@ -58,7 +58,7 @@ function SharedConversation() {
         {stage === 3 && <TypingNote name="Ada" avatar="A" color="lilac" reply />}
         {stage === 0 && <span className="shared-note__loading">A little note is on its way</span>}
       </div>
-      <div className="shared-note__composer"><span>Leave a note…</span><Send size={17} aria-hidden="true" /></div>
+      <div className="shared-note__composer"><span>Leave a little note...</span><Send size={17} aria-hidden="true" /></div>
     </div>
   );
 }

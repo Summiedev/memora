@@ -31,6 +31,7 @@ const VaultSection = () => {
       <button
         type="button"
         className={`capsule-illustration${noteOpen ? " is-open" : ""}`}
+        data-reveal="note"
         aria-label={noteOpen ? "Close the peek at a note for future me" : "Peek at a note for future me"}
         aria-pressed={noteOpen}
         onClick={() => setNoteOpen((open) => !open)}
