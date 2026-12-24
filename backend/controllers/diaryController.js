@@ -216,8 +216,8 @@ const updateDiaryMemory = async (req, res) => {
     }
 
     const updates = {};
-    if (title) updates.title = title;
-    if (content) updates.content = content;
+    if (title !== undefined) updates.title = title;
+    if (content !== undefined) updates.content = content;
     if (emotionTag !== undefined) updates.emotionTag = emotionTag;
     if (voiceNoteUrl) {
       updates.voiceNote = {

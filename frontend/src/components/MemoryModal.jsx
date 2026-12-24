@@ -6,6 +6,10 @@ import { X, Pencil, Check, Image, FileText, Trash2, Plus } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import MoodFace from './MoodFace';
 
+const DIARY_MOODS = [
+  'happy', 'peaceful', 'anxious', 'sad', 'angry', 'grateful', 'excited',
+];
+
 export default function MemoryModal({ memory, type, onClose, onSave, onDelete }) {
   const isPhoto = type === "photo";
   const [isEditing, setIsEditing] = useState(false);
@@ -212,8 +216,11 @@ export default function MemoryModal({ memory, type, onClose, onSave, onDelete })
                         <span className="text-xs font-semibold text-violet-500 capitalize">{memory.emotionTag}</span>
                       </div>
                     )}
-                    <div className="bg-violet-50 rounded-2xl p-4 border border-violet-100">
-                      <p className="whitespace-pre-wrap text-gray-800 leading-relaxed text-sm dancing-script" style={{ fontSize:'1rem' }}>
+                    <div className="relative overflow-hidden bg-violet-50 rounded-2xl p-4 border border-violet-100">
+                      <svg aria-hidden="true" viewBox="0 0 52 52" className="pointer-events-none absolute bottom-2 right-2 h-8 w-8 text-violet-300/70">
+                        <path d="M12 40c9-2 17-10 25-27M21 31c-7 0-10-4-11-9 6-1 10 2 11 9Zm7-9c0-6 4-10 9-12 2 6-1 10-9 12Zm-4 12c5-1 9 1 11 5-4 3-8 2-11-5Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                      <p className="relative z-[1] whitespace-pre-wrap pr-5 text-gray-800 leading-relaxed text-sm dancing-script" style={{ fontSize:'1rem' }}>
                         {memory.content}
                       </p>
                     </div>
@@ -268,10 +275,10 @@ export default function MemoryModal({ memory, type, onClose, onSave, onDelete })
                     <div>
                       <label className="text-xs font-black text-gray-400 uppercase tracking-wide block mb-2">Mood</label>
                       <div className="flex flex-wrap gap-2">
-                        {Object.entries(EMOTION_EMOJI).map(([tag, emoji]) => (
+                        {DIARY_MOODS.map((tag) => (
                           <button key={tag} aria-pressed={emotionTag === tag} onClick={() => { setSaved(false); setEmotionTag(emotionTag === tag ? "" : tag); }}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition-all ${emotionTag === tag ? 'border-violet-400 bg-violet-50 text-violet-700' : 'border-gray-100 text-gray-500 hover:bg-gray-50'}`}>
-                            {emoji} {tag}
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 ${emotionTag === tag ? 'border-violet-400 bg-violet-50 text-violet-700' : 'border-gray-100 text-gray-500 hover:bg-gray-50'}`}>
+                            <MoodFace mood={tag} size={19} /> <span className="capitalize">{tag === 'angry' ? 'Frustrated' : tag}</span>
                           </button>
                         ))}
                       </div>

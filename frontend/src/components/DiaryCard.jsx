@@ -33,6 +33,10 @@ export default function DiaryCard({ entry, onView, onDelete, onShare = () => {} 
       onClick={onView}
       className="group bg-gradient-to-br from-blue-50 to-purple-50 border border-blue-200 rounded-2xl p-5 shadow-sm hover:-translate-y-0.5 hover:shadow-lg focus-within:border-pink-200 transition-all duration-200 motion-reduce:transition-none motion-reduce:transform-none relative cursor-pointer active:scale-[0.99]"
     >
+      <svg aria-hidden="true" viewBox="0 0 52 52" className="pointer-events-none absolute bottom-3 right-3 h-10 w-10 text-violet-300/70 transition duration-300 group-hover:-rotate-6 group-hover:scale-105 motion-reduce:transition-none">
+        <path d="M12 40c9-2 17-10 25-27M21 31c-7 0-10-4-11-9 6-1 10 2 11 9Zm7-9c0-6 4-10 9-12 2 6-1 10-9 12Zm-4 12c5-1 9 1 11 5-4 3-8 2-11-5Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="38" cy="12" r="2" fill="currentColor" />
+      </svg>
       {/* Badges row */}
       <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap max-w-[60%]">
         {isSecret && (
@@ -93,7 +97,7 @@ export default function DiaryCard({ entry, onView, onDelete, onShare = () => {} 
             <p className="text-purple-600 text-xs font-semibold italic">Secret entry — tap to view</p>
           </div>
         ) : (
-          <p className="text-gray-600 text-sm leading-relaxed line-clamp-4 dancing-script" style={{ fontSize:'1rem' }}>
+          <p className="relative z-[1] pr-5 text-gray-600 text-sm leading-relaxed line-clamp-4 dancing-script" style={{ fontSize:'1rem' }}>
             {content}
           </p>
         )}
