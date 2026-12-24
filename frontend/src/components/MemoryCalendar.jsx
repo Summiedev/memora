@@ -3,7 +3,7 @@ import React, { useEffect, useState, useMemo } from "react";
 import axios from "axios";
 import api from '../utils/auth';
 import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 
 const MONTHS = [
   "January","February","March","April","May","June",
@@ -12,6 +12,7 @@ const MONTHS = [
 const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 
 const MemoryCalendar = () => {
+  const shouldReduceMotion = useReducedMotion();
   const [memories,      setMemories]      = useState([]);
   const [currentMonth,  setCurrentMonth]  = useState(new Date().getMonth());
   const [currentYear,   setCurrentYear]   = useState(new Date().getFullYear());
@@ -62,9 +63,9 @@ const MemoryCalendar = () => {
   const selectedMemories = selectedDay ? (memoryByDay[selectedDay] || []) : [];
 
   const variants = {
-    enter: (dir) => ({ x: dir > 0 ? 40 : -40, opacity: 0 }),
+    enter: (dir) => ({ x: shouldReduceMotion ? 0 : dir > 0 ? 24 : -24, opacity: 0 }),
     center: { x: 0, opacity: 1 },
-    exit:  (dir) => ({ x: dir > 0 ? -40 : 40, opacity: 0 }),
+    exit:  (dir) => ({ x: shouldReduceMotion ? 0 : dir > 0 ? -24 : 24, opacity: 0 }),
   };
 
   return (
@@ -124,7 +125,7 @@ const MemoryCalendar = () => {
             initial="enter"
             animate="center"
             exit="exit"
-            transition={{ duration: 0.22, ease: "easeInOut" }}
+            transition={{ duration: shouldReduceMotion ? 0.08 : 0.18, ease: "easeInOut" }}
             className="grid grid-cols-7 gap-1"
           >
             {/* Empty cells before first day */}
@@ -141,14 +142,20 @@ const MemoryCalendar = () => {
               const isSelected = selectedDay === day;
 
               return (
-                <button
+                <motion.button
                   key={day}
+                  type="button"
+                  aria-pressed={isSelected}
+                  aria-label={`${MONTHS[currentMonth]} ${day}${hasMemory ? `, ${count} memor${count === 1 ? 'y' : 'ies'}` : ''}${isToday ? ', today' : ''}`}
                   onClick={() => setSelectedDay(isSelected ? null : day)}
+                  whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
+                  animate={{ scale: isSelected && !shouldReduceMotion ? 1.04 : 1 }}
+                  transition={shouldReduceMotion ? { duration: 0.06 } : { type: 'spring', stiffness: 420, damping: 28 }}
                   className={`
                     relative aspect-square rounded-xl flex flex-col items-center justify-center text-xs font-semibold
                     transition-all duration-200 quicksand
                     ${isSelected
-                      ? "bg-gradient-to-br from-violet-500 to-blue-500 text-white shadow-md shadow-violet-200 scale-105"
+                      ? "bg-gradient-to-br from-violet-500 to-blue-500 text-white shadow-md shadow-violet-200"
                       : hasMemory
                         ? "bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100"
                         : isToday
@@ -166,7 +173,7 @@ const MemoryCalendar = () => {
                       {count > 1 ? `${count}×` : "✦"}
                     </span>
                   )}
-                </button>
+                </motion.button>
               );
             })}
           </motion.div>
@@ -192,6 +199,7 @@ const MemoryCalendar = () => {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{   opacity: 0, height: 0 }}
+            transition={{ duration: shouldReduceMotion ? 0.06 : 0.2, ease: [0.22, 1, 0.36, 1] }}
             className="border-t border-violet-100 overflow-hidden"
           >
             <div className="px-4 py-3 bg-violet-50">

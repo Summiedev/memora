@@ -1,8 +1,9 @@
 import React, { useState, useRef, useCallback } from "react";
 import axios from "axios";
 import api from '../utils/auth';
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Upload, X, Image, CheckCircle, AlertCircle, ChevronRight } from "lucide-react";
+import KeepsakeIllustration from './KeepsakeIllustration';
 
 const inp = "w-full px-4 py-3 rounded-2xl bg-white border-2 border-blue-100 text-blue-900 placeholder-blue-300 focus:outline-none focus:border-pink-300 focus:ring-4 focus:ring-pink-50 text-sm transition-all";
 
@@ -15,6 +16,7 @@ export default function PhotoAlbumForm({ closeForm, onCreate = () => {} }) {
   const [dragOver, setDragOver]   = useState(false);
   const [errors, setErrors]       = useState({});
   const [showSuccess, setShowSuccess] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
   const fileRef = useRef();
   const MAX_PHOTOS = 20;
 
@@ -45,8 +47,8 @@ export default function PhotoAlbumForm({ closeForm, onCreate = () => {} }) {
 
   const validate = () => {
     const e = {};
-    if (!title.trim()) e.title = 'Give your album a title ✦';
-    if (photos.length === 0) e.photos = 'Add at least one photo 📸';
+    if (!title.trim()) e.title = 'Give your album a title.';
+    if (photos.length === 0) e.photos = 'Add at least one photo';
     setErrors(e);
     return !Object.keys(e).length;
   };
@@ -106,8 +108,8 @@ export default function PhotoAlbumForm({ closeForm, onCreate = () => {} }) {
           style={{ background:'linear-gradient(135deg,#eff6ff,#fdf4ff)' }}>
           <div className="flex items-start justify-between">
             <div>
-              <h2 className="chewy text-2xl text-blue-700">New Photo Album 📸</h2>
-              <p className="text-xs text-blue-400 mt-0.5 font-medium">Capture moments that deserve to be remembered ✨</p>
+              <h2 className="chewy text-2xl text-blue-700">New Photo Album</h2>
+              <p className="text-xs text-blue-400 mt-0.5 font-medium">Capture moments that deserve to be remembered.</p>
             </div>
             <button onClick={closeForm} disabled={uploading}
               className="w-8 h-8 rounded-full bg-blue-50 hover:bg-pink-50 flex items-center justify-center text-blue-400 hover:text-pink-500 font-bold text-lg transition-colors flex-shrink-0">×</button>
@@ -120,13 +122,13 @@ export default function PhotoAlbumForm({ closeForm, onCreate = () => {} }) {
           {/* title + caption */}
           <div className="space-y-3">
             <div>
-              <label className="block text-xs font-bold text-blue-600 mb-1.5 uppercase tracking-wider">Album Title ✦</label>
+              <label className="block text-xs font-bold text-blue-600 mb-1.5 uppercase tracking-wider">Album Title</label>
               <input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Summer 2025, Birthday Trip…" className={inp} maxLength={80} />
-              {errors.title && <p className="text-pink-500 text-xs mt-1">⚠ {errors.title}</p>}
+              {errors.title && <p className="text-pink-500 text-xs mt-1 flex items-center gap-1"><AlertCircle size={13} aria-hidden="true" /> {errors.title}</p>}
             </div>
             <div>
               <label className="block text-xs font-bold text-blue-600 mb-1.5 uppercase tracking-wider">Album Description (optional)</label>
-              <textarea value={caption} onChange={e => setCaption(e.target.value)} placeholder="What's the story behind these photos? ♡" rows={2}
+              <textarea value={caption} onChange={e => setCaption(e.target.value)} placeholder="What's the story behind these photos?" rows={2}
                 className={inp + ' resize-none'} maxLength={500} />
             </div>
           </div>
@@ -134,7 +136,7 @@ export default function PhotoAlbumForm({ closeForm, onCreate = () => {} }) {
           {/* drop zone */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-bold text-blue-600 uppercase tracking-wider">Photos 🖼️</label>
+              <label className="text-xs font-bold text-blue-600 uppercase tracking-wider">Photos</label>
               <span className="text-xs text-blue-400 font-medium">{photos.length}/{MAX_PHOTOS}</span>
             </div>
             <button type="button" onClick={() => fileRef.current.click()}
@@ -153,7 +155,7 @@ export default function PhotoAlbumForm({ closeForm, onCreate = () => {} }) {
               </div>
             </button>
             <input ref={fileRef} type="file" multiple accept="image/*" className="hidden" onChange={onFileInput} />
-            {errors.photos && <p className="text-pink-500 text-xs mt-1">⚠ {errors.photos}</p>}
+            {errors.photos && <p className="text-pink-500 text-xs mt-1 flex items-center gap-1"><AlertCircle size={13} aria-hidden="true" /> {errors.photos}</p>}
           </div>
 
           {/* photo grid */}
@@ -213,7 +215,7 @@ export default function PhotoAlbumForm({ closeForm, onCreate = () => {} }) {
               </div>
               <span className="text-xs font-bold text-blue-600 flex-shrink-0">{uploadPct}%</span>
             </div>
-            <p className="text-xs text-blue-400 text-center">Uploading your memories… ✨</p>
+            <p className="text-xs text-blue-400 text-center">Uploading your memories…</p>
           </div>
         )}
 
@@ -228,11 +230,21 @@ export default function PhotoAlbumForm({ closeForm, onCreate = () => {} }) {
               className="px-4 py-2.5 rounded-2xl text-sm font-semibold text-blue-500 bg-blue-50 hover:bg-blue-100 transition-colors disabled:opacity-60">
               Cancel
             </button>
-            <button type="button" onClick={handleSave} disabled={uploading || showSuccess}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-bold text-white shadow-md transition-all hover:scale-105 hover:shadow-lg disabled:opacity-70"
+            <motion.button type="button" onClick={handleSave} disabled={uploading || showSuccess}
+              whileTap={uploading || showSuccess || shouldReduceMotion ? undefined : { scale: 0.97 }}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-bold text-white shadow-md transition-colors disabled:opacity-70"
               style={{ background: showSuccess ? 'linear-gradient(135deg,#10b981,#059669)' : 'linear-gradient(135deg,#3b82f6,#8b5cf6)' }}>
-              {showSuccess ? <><CheckCircle size={15}/> Saved!</> : uploading ? `Uploading… ${uploadPct}%` : <><Image size={15}/> Save Album ♡</>}
-            </button>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span key={showSuccess ? 'saved' : uploading ? 'uploading' : 'ready'}
+                  className="inline-flex items-center gap-2"
+                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 3 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -3 }}
+                  transition={{ duration: shouldReduceMotion ? 0.06 : 0.12 }}>
+                  {showSuccess ? <><CheckCircle size={15}/> Album saved</> : uploading ? `Uploading… ${uploadPct}%` : <><Image size={15}/> Save Album</>}
+                </motion.span>
+              </AnimatePresence>
+            </motion.button>
           </div>
         </div>
 

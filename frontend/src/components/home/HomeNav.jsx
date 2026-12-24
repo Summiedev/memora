@@ -1,5 +1,6 @@
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import PwaControls from "../PwaControls";
 
 const navItems = [
@@ -10,10 +11,19 @@ const navItems = [
 
 const HomeNav = () => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
   const closeMenu = () => setMenuOpen(false);
 
   return (
-    <header className="home-nav">
+    <header
+      className="home-nav"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && menuOpen) {
+          event.currentTarget.querySelector(".home-nav__menu")?.focus();
+          closeMenu();
+        }
+      }}
+    >
       <a className="home-nav__brand" href="/" aria-label="Memora home">
         <img src="/memora-icon.svg" alt="" aria-hidden="true" />
         <span>Memora</span>
@@ -39,13 +49,23 @@ const HomeNav = () => {
         </button>
       </div>
 
-      {menuOpen && (
-        <nav id="home-mobile-navigation" className="home-nav__mobile" aria-label="Landing page mobile">
-          {navItems.map((item) => <a key={item.href} href={item.href} onClick={closeMenu}>{item.label}</a>)}
-          <a href="/login" onClick={closeMenu}>Sign in</a>
-          <a className="button button--primary" href="/register" onClick={closeMenu}>Create account</a>
-        </nav>
-      )}
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.nav
+            id="home-mobile-navigation"
+            className="home-nav__mobile"
+            aria-label="Landing page mobile"
+            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -7, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.99 }}
+            transition={{ duration: shouldReduceMotion ? 0.08 : 0.18, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {navItems.map((item) => <a key={item.href} href={item.href} onClick={closeMenu}>{item.label}</a>)}
+            <a href="/login" onClick={closeMenu}>Sign in</a>
+            <a className="button button--primary" href="/register" onClick={closeMenu}>Create account</a>
+          </motion.nav>
+        )}
+      </AnimatePresence>
     </header>
   );
 };

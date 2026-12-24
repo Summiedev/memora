@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
+import { MotionConfig } from "framer-motion";
 import Register from './pages/Register';
 import Login from './pages/Login';
 import CapsulesListPage from './pages/CapsulesListPage';
@@ -44,24 +45,22 @@ function CsrfFetcher() {
     <Router>
       <CsrfFetcher />
       <TokenHandler />
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-       
-
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-
-        <Route path="/capsules" element={<ProtectedRoute><CapsulesListPage /></ProtectedRoute>} />
-        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-
-        <Route path="/profile" element={<ProtectedRoute><ProfileSettingsPage /></ProtectedRoute>} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/memories" element={<ProtectedRoute><MemoriesListPage /></ProtectedRoute>} />
-         <Route path="/friends" element={<ProtectedRoute><FriendsPage /></ProtectedRoute>} />
-         <Route path="/reset-confirmation" element={<ResetConfirmation />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+      <MotionConfig reducedMotion="user">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/capsules" element={<ProtectedRoute><CapsulesListPage /></ProtectedRoute>} />
+          <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route path="/profile" element={<ProtectedRoute><ProfileSettingsPage /></ProtectedRoute>} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/memories" element={<ProtectedRoute><MemoriesListPage /></ProtectedRoute>} />
+          <Route path="/friends" element={<ProtectedRoute><FriendsPage /></ProtectedRoute>} />
+          <Route path="/reset-confirmation" element={<ResetConfirmation />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </MotionConfig>
 
     </Router>
   );

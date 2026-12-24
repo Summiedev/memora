@@ -16,7 +16,7 @@ export default function StreakCard({ streak }) {
       style={{ background:'linear-gradient(135deg,#fff7ed,#fff1f2)' }}>
 
       {/* Decorative flame */}
-      <div className="absolute -right-4 -top-4 text-8xl opacity-5 select-none">🔥</div>
+      <Flame size={92} strokeWidth={1.2} className="absolute -right-3 -top-5 text-orange-300 opacity-10 select-none" aria-hidden="true" />
 
       <div className="flex items-center gap-2 mb-4">
         <Flame size={16} className="text-orange-500" />
@@ -49,7 +49,7 @@ export default function StreakCard({ streak }) {
         <div>
           <div className="flex justify-between items-center mb-1">
             <span className="text-[10px] text-orange-600 font-semibold">
-              {nextMilestone - currentStreak} days to {nextMilestone}-day streak 🏆
+              {nextMilestone - currentStreak} days to {nextMilestone}-day streak
             </span>
             <span className="text-[10px] text-orange-500 font-bold">{pct}%</span>
           </div>
@@ -62,13 +62,13 @@ export default function StreakCard({ streak }) {
       )}
 
       {currentStreak === 0 && (
-        <p className="text-xs text-orange-500 font-medium mt-1">
-          Write your first entry today to start your streak! 🌱
+        <p className="text-xs text-orange-500 font-medium mt-1 flex items-center gap-1.5">
+          <BookOpen size={13} aria-hidden="true" /> Write your first entry today to start your streak!
         </p>
       )}
       {currentStreak > 0 && currentStreak >= (longestStreak || 0) && (
         <p className="text-xs text-orange-500 font-medium mt-1 flex items-center gap-1">
-          <Award size={11} /> New personal best — keep going! 🔥
+          <Award size={11} /> New personal best — keep going!
         </p>
       )}
     </motion.div>

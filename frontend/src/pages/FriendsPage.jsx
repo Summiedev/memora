@@ -10,6 +10,8 @@ import { io } from "socket.io-client";
 import api, { SOCKET_URL } from "../utils/auth";
 import { useLocation } from "react-router-dom";
 import MobileBottomNav from "../components/MobileBottomNav";
+import PageMoth from "../components/PageMoth";
+import { motion } from "framer-motion";
 
 // ── Socket singleton ──────────────────────────────────────────────────────────
 let _socket = null;
@@ -277,15 +279,18 @@ function MemoryPicker({ onSelect, onClose }) {
         </button>
       </div>
       {/* Tabs */}
-      <div className="flex border-b border-pink-100">
+      <div className="relative flex border-b border-pink-100">
         <button onClick={() => setTab("diary")}
-          className={`flex-1 py-2 text-xs font-bold transition-colors ${tab==="diary" ? "bg-pink-50 text-pink-600 border-b-2 border-pink-400" : "text-gray-500"}`}>
-          📓 Diary Entries
+          aria-pressed={tab === "diary"}
+          className={`flex-1 py-2.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pink-300 ${tab==="diary" ? "bg-pink-50 text-pink-600" : "text-gray-500 hover:bg-pink-50/50"}`}>
+          <span className="inline-flex items-center justify-center gap-1.5"><BookOpen size={13} /> Diary Entries</span>
         </button>
         <button onClick={() => setTab("photo")}
-          className={`flex-1 py-2 text-xs font-bold transition-colors ${tab==="photo" ? "bg-pink-50 text-pink-600 border-b-2 border-pink-400" : "text-gray-500"}`}>
-          📸 Photo Albums
+          aria-pressed={tab === "photo"}
+          className={`flex-1 py-2.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pink-300 ${tab==="photo" ? "bg-pink-50 text-pink-600" : "text-gray-500 hover:bg-pink-50/50"}`}>
+          <span className="inline-flex items-center justify-center gap-1.5"><ImageIcon size={13} /> Photo Albums</span>
         </button>
+        <span aria-hidden="true" className={`absolute bottom-0 left-0 h-0.5 w-1/2 rounded-full bg-pink-400 transition-transform duration-200 motion-reduce:transition-none ${tab === "photo" ? "translate-x-full" : "translate-x-0"}`} />
       </div>
       <div className="max-h-52 overflow-y-auto p-2 space-y-1">
         {loading ? (
@@ -301,7 +306,7 @@ function MemoryPicker({ onSelect, onClose }) {
               <img src={item.photos[0]} className="w-10 h-10 rounded-lg object-cover flex-shrink-0" alt="" />
             ) : (
               <div className="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center flex-shrink-0 text-lg">
-                {tab === "diary" ? "📓" : "📸"}
+                {tab === "diary" ? <BookOpen size={18} className="text-purple-500" /> : <ImageIcon size={18} className="text-purple-500" />}
               </div>
             )}
             <div className="flex-1 min-w-0">
@@ -334,7 +339,7 @@ function MemoryBubble({ memoryData, memoryType, isMine }) {
       )}
       {isDiary && (
         <div className="h-16 bg-gradient-to-br from-pink-100 to-purple-100 flex items-center justify-center">
-          <span className="text-3xl">📓</span>
+          <BookOpen size={28} className="text-purple-500" />
         </div>
       )}
       <div className="p-3">
@@ -362,7 +367,7 @@ function MsgBubble({ msg, isMine, friendName }) {
   const isMemory  = msg.messageType === "memory_share";
 
   return (
-    <div className={`flex ${isMine ? "justify-end" : "justify-start"} gap-2 mb-1`}>
+    <motion.div initial={{ opacity: 0, y: 7, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }} className={`flex ${isMine ? "justify-end" : "justify-start"} gap-2 mb-1`}>
       {!isMine && (
         <div className="w-6 h-6 rounded-full bg-gradient-to-br from-violet-400 to-indigo-500 flex items-center justify-center text-[10px] font-bold text-white shrink-0 mt-1">
           {friendName?.[0]?.toUpperCase()}
@@ -391,7 +396,7 @@ function MsgBubble({ msg, isMine, friendName }) {
           )}
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -933,8 +938,8 @@ export default function FriendsPage() {
                           <button
                             key={f._id}
                             onClick={() => selectFriend(f)}
-                            className={`w-full text-left flex items-center gap-3 px-3 py-3 rounded-2xl transition-all ${
-                              isActive ? "bg-gradient-to-r from-violet-100 to-indigo-100 shadow-sm" : "hover:bg-violet-50"
+                            className={`w-full text-left flex items-center gap-3 px-3 py-3 rounded-2xl transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 ${
+                              isActive ? "bg-gradient-to-r from-violet-100 to-indigo-100 shadow-sm ring-1 ring-violet-200" : "hover:bg-violet-50 hover:translate-x-0.5"
                             }`}
                           >
                             <Avatar name={f.username} online={isOnline} />
@@ -948,7 +953,7 @@ export default function FriendsPage() {
                               <div className="flex items-center justify-between mt-0.5">
                                 <p className="text-xs text-gray-400 truncate max-w-[130px]">
                                   {last
-                                    ? (last.messageType === "capsule_share" ? "📦 Shared a capsule" : last.messageType === "memory_share" ? "📓 Shared a memory" : last.text)
+                                    ? (last.messageType === "capsule_share" ? "Shared a capsule" : last.messageType === "memory_share" ? "Shared a memory" : last.text)
                                     : isOnline ? "● Online" : "Tap to chat"}
                                 </p>
                                 {(f.unreadCount || 0) > 0 && (
@@ -1013,11 +1018,9 @@ export default function FriendsPage() {
                         </div>
                       ) : groups.length === 0 ? (
                         <div className="flex flex-col items-center justify-center h-full text-center">
-                          <div className="w-16 h-16 rounded-2xl bg-violet-100 flex items-center justify-center mb-3">
-                            <MessageSquare size={28} className="text-violet-400" />
-                          </div>
+                          <PageMoth className="w-20 h-20 mb-2" />
                           <p className="text-sm font-bold text-gray-500">Start the conversation!</p>
-                          <p className="text-xs text-gray-400 mt-1">Say hi or share a time capsule ✨</p>
+                          <p className="text-xs text-gray-400 mt-1">Say hi or share a time capsule</p>
                         </div>
                       ) : (
                         groups.map((item, i) => {
@@ -1045,13 +1048,13 @@ export default function FriendsPage() {
 
                       {/* Typing indicator */}
                       {typing[selected._id] && (
-                        <div className="flex items-end gap-2 mt-1">
+                        <div className="flex items-end gap-2 mt-1" role="status" aria-label={`${selected.username} is typing`}>
                           <div className="w-6 h-6 rounded-full bg-gradient-to-br from-violet-400 to-indigo-500 flex items-center justify-center text-[10px] font-bold text-white">
                             {selected.username?.[0]?.toUpperCase()}
                           </div>
                           <div className="bg-white border border-violet-100 rounded-2xl rounded-bl-sm px-4 py-2.5 shadow-sm flex gap-1 items-center">
                             {[0, 150, 300].map((d) => (
-                              <span key={d} className="w-1.5 h-1.5 bg-violet-400 rounded-full animate-bounce" style={{ animationDelay: `${d}ms` }} />
+                              <span key={d} className="w-1.5 h-1.5 bg-violet-400 rounded-full animate-bounce motion-reduce:animate-none" style={{ animationDelay: `${d}ms` }} />
                             ))}
                           </div>
                         </div>
@@ -1119,12 +1122,10 @@ export default function FriendsPage() {
                 ) : (
                   /* No friend selected */
                   <div className="flex-1 flex flex-col items-center justify-center text-center px-8">
-                    <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-violet-100 to-indigo-100 flex items-center justify-center mb-5 shadow-sm">
-                      <MessageSquare size={36} className="text-violet-400" />
-                    </div>
+                    <PageMoth className="w-24 h-20 mb-3" />
                     <p className="text-xl font-extrabold text-gray-700 quicksand">Your messages</p>
                     <p className="text-sm text-gray-400 mt-2 max-w-xs quicksand leading-relaxed">
-                      Select a friend to start chatting, or share a time capsule directly in your conversation ✨
+                      Select a friend to start chatting, or share a time capsule directly in your conversation.
                     </p>
                     {friends.length === 0 && (
                       <p className="text-xs text-violet-400 mt-5 font-semibold">

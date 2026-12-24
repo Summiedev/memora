@@ -27,9 +27,7 @@ const SignupPage = () => {
       setLoading(true);
       await api.post('/auth/register', formData);
       setSuccess('Account created. Taking you to your dashboard...');
-      setTimeout(() => {
-        window.location.href = '/dashboard';
-      }, 1400);
+      window.location.href = '/dashboard';
     } catch (err) {
       setLoading(false);
       setRegisterError(

@@ -28,7 +28,7 @@ function MemoryCard({ entry, idx }) {
       const res = await api.post('/diary-entries/${entry._id}/unlock', { pin });
       setData(res.data.data);
       setUnlocked(true);
-    } catch { alert("Wrong PIN 🔒"); }
+    } catch { alert("Wrong PIN."); }
   };
 
   return (
@@ -126,7 +126,7 @@ export default function OnThisDay() {
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <span className="text-xl">🗓️</span>
+          <Calendar size={20} className="text-amber-600" aria-hidden="true" />
           <div>
             <h4 className="font-black text-sm text-amber-800">On This Day</h4>
             <p className="text-[10px] text-amber-600">{today} · {entries.length} memor{entries.length===1?'y':'ies'}</p>

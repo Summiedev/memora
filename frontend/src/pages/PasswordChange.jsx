@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import api from "../utils/auth";
 import { useSearchParams } from "react-router-dom";
+import { LockKeyhole } from "lucide-react";
 
 const ResetPassword = () => {
   const [searchParams] = useSearchParams();
@@ -62,7 +63,7 @@ const ResetPassword = () => {
             type="submit"
             className="w-full bg-blue-400 hover:bg-blue-500 text-white py-2 rounded-xl transition duration-300 ease-in-out flex items-center justify-center gap-2"
           >
-            Reset Password <span>✨</span>
+            <LockKeyhole size={16} aria-hidden="true" /> Reset Password
           </button>
 
           {/* Back to login link */}

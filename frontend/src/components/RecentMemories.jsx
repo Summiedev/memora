@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import api from '../utils/auth';
 import dayjs from 'dayjs';
+import { BookOpen } from 'lucide-react';
 import isoWeek from 'dayjs/plugin/isoWeek';
 dayjs.extend(isoWeek);
 
@@ -60,8 +61,8 @@ const RecentMemories = ({ newEntryTrigger, onMemoryClick, compact = false } ) =>
   return (
     <div className={`${compact ? 'rounded-2xl bg-slate-50/70' : 'rounded-2xl bg-blue-50'} p-3 sm:p-4`}>
       {!compact && <div className="px-1 pb-3 border-b border-blue-100 mb-3">
-        <h3 className="text-lg font-semibold text-blue-700 quicksand">
-          🌈 Recent Memories
+        <h3 className="text-lg font-semibold text-blue-700 quicksand flex items-center gap-2">
+          <BookOpen size={18} strokeWidth={1.8} aria-hidden="true" /> Recent Memories
         </h3>
         <p className="text-xs text-blue-400">(past 4 weeks)</p>
       </div>}
@@ -79,14 +80,12 @@ const RecentMemories = ({ newEntryTrigger, onMemoryClick, compact = false } ) =>
                 <span className="text-sm text-blue-400 mr-2">Week {week.weekNumber}</span>
                 <span>{week.weekStart.format('MMM D')} – {week.weekEnd.format('MMM D')}</span>
               </div>
-              <button className="text-xs bg-blue-200 text-blue-700 px-2 py-1 rounded-md hover:bg-blue-300">
-                ⋯
-              </button>
+              <span className="rounded-full border border-blue-100 bg-white/80 px-2 py-1 text-[10px] font-semibold text-blue-400">photo shelf</span>
             </div>
 
             <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
               {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(day => (
-                <div key={day} className="flex-shrink-0 w-20 relative rounded-xl overflow-hidden">
+                <div key={day} className="flex-shrink-0 w-20 relative rounded-xl overflow-hidden transition-transform duration-200 hover:-translate-y-0.5">
                   {week.days[day] ? (
                     <button
                       onClick={() => {
@@ -114,9 +113,6 @@ const RecentMemories = ({ newEntryTrigger, onMemoryClick, compact = false } ) =>
                   </div>
                 </div>
               ))}
-              <div className="w-20 h-20 bg-blue-100 border border-dashed border-blue-300 rounded-xl flex items-center justify-center cursor-pointer hover:bg-blue-200 transition">
-                <span className="text-blue-600 text-lg">+</span>
-              </div>
             </div>
           </div>
         ))}

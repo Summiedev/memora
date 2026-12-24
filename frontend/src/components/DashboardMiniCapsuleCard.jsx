@@ -45,6 +45,7 @@
 
 // export default MiniCapsule;
 import { motion } from 'framer-motion';
+import { Lock } from 'lucide-react';
 
 const MiniCapsule = ({ title, date, description, tags, status }) => {
   const isLocked = status.toLowerCase() === 'locked';
@@ -78,7 +79,7 @@ const MiniCapsule = ({ title, date, description, tags, status }) => {
         </div>
         <div>
           {isLocked ? (
-            <p className="italic text-sm text-gray-400">🔒 This capsule is locked</p>
+            <p className="italic text-sm text-gray-400 flex items-center gap-1.5"><Lock size={14} aria-hidden="true" /> This capsule is locked</p>
           ) : (
             <p className="text-sm text-gray-700 line-clamp-3">{description}</p>
           )}

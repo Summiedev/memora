@@ -24,9 +24,7 @@ const LoginPage = () => {
     try {
       setLoading(true);
       await api.post('/auth/login', formData);
-      setTimeout(() => {
-        window.location.href = '/dashboard';
-      }, 1300);
+      window.location.href = '/dashboard';
     } catch (err) {
       setLoading(false);
       setLoginError(err.response?.data?.error || 'Hmm, something went wrong. Try again!');

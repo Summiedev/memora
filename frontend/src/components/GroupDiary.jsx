@@ -3,20 +3,22 @@ import { createPortal } from "react-dom";
 import api from '../utils/auth';
 import { motion, AnimatePresence } from "framer-motion";
 import { Users, Plus, Lock, BookOpen, Send, X, Copy, Check, Mic, Play, Pause } from "lucide-react";
+import GroupCoverMark from "./GroupCoverMark";
+import MoodFace from "./MoodFace";
+import KeepsakeIllustration from "./KeepsakeIllustration";
 
 const GROUP_TYPES = [
-  { key:'friends', emoji:'👯', label:'Friend Group' },
-  { key:'couple',  emoji:'💑', label:'Couple' },
-  { key:'school',  emoji:'🎓', label:'School Memories' },
-  { key:'family',  emoji:'🏠', label:'Family' },
-  { key:'custom',  emoji:'✨', label:'Custom' },
+  { key:'friends', legacy:'\u{1F46F}', label:'Friend Group' },
+  { key:'couple',  legacy:'\u{1F491}', label:'Couple' },
+  { key:'school',  legacy:'\u{1F393}', label:'School Memories' },
+  { key:'family',  legacy:'\u{1F3E0}', label:'Family' },
+  { key:'custom',  legacy:'\u2728', label:'Custom' },
 ];
 
 // ── Create Group Form ────────────────────────────────────────────────────────
 function CreateGroupForm({ onClose, onCreate }) {
   const [name, setName]     = useState("");
   const [type, setType]     = useState("friends");
-  const [emoji, setEmoji]   = useState("📖");
   const [desc, setDesc]     = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -25,7 +27,7 @@ function CreateGroupForm({ onClose, onCreate }) {
     try {
       setLoading(true);
       const { data } = await api.post('/diary-entries/groups/create',
-        { name, type, coverEmoji: emoji, description: desc });
+        { name, type, coverEmoji: GROUP_TYPES.find(option => option.key === type)?.legacy || GROUP_TYPES[4].legacy, description: desc });
       onCreate(data.data);
       onClose();
     } catch { alert("Failed to create group"); }
@@ -44,16 +46,13 @@ function CreateGroupForm({ onClose, onCreate }) {
         <div className="h-1.5" style={{ background:'linear-gradient(90deg,#f9a8d4,#c4b5fd,#93c5fd)' }} />
         <div className="p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="chewy text-xl text-purple-700">New Group Diary ✨</h2>
+            <h2 className="chewy text-xl text-purple-700">New Group Diary</h2>
             <button onClick={onClose} className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-gray-200 font-bold">×</button>
           </div>
 
-          {/* Emoji + Name */}
-          <div className="flex gap-2 mb-3">
-            <input value={emoji} onChange={e=>setEmoji(e.target.value)} maxLength={2}
-              className="w-14 text-center text-2xl border-2 border-purple-100 rounded-xl outline-none focus:border-purple-300" />
+          <div className="mb-3">
             <input value={name} onChange={e=>setName(e.target.value)} placeholder="Group name…"
-              className="flex-1 px-3 py-2 border-2 border-purple-100 rounded-xl text-sm font-semibold outline-none focus:border-purple-300" />
+              className="w-full px-3 py-2 border-2 border-purple-100 rounded-xl text-sm font-semibold outline-none focus:border-purple-300" />
           </div>
 
           {/* Type */}
@@ -61,7 +60,7 @@ function CreateGroupForm({ onClose, onCreate }) {
             {GROUP_TYPES.map(t => (
               <button key={t.key} onClick={() => setType(t.key)}
                 className={`flex flex-col items-center gap-1 py-2 rounded-xl border-2 text-xs font-semibold transition-all ${type===t.key ? 'border-purple-400 bg-purple-50 text-purple-700' : 'border-gray-100 text-gray-500 hover:bg-gray-50'}`}>
-                <span className="text-lg">{t.emoji}</span>{t.label}
+                <GroupCoverMark kind={t.key} size={36} />{t.label}
               </button>
             ))}
           </div>
@@ -72,14 +71,13 @@ function CreateGroupForm({ onClose, onCreate }) {
           <button onClick={handleCreate} disabled={loading}
             className="w-full py-3 rounded-2xl text-white font-bold text-sm shadow-md hover:scale-105 transition-all disabled:opacity-60"
             style={{ background:'linear-gradient(135deg,#ec4899,#8b5cf6)' }}>
-            {loading ? 'Creating…' : '✨ Create Group Diary'}
+            {loading ? 'Creating…' : 'Create Group Diary'}
           </button>
         </div>
       </motion.div>
     </motion.div>, document.body
   );
 }
-
 // ── Join Group Form ──────────────────────────────────────────────────────────
 function JoinGroupForm({ onClose, onJoin }) {
   const [code, setCode]   = useState("");
@@ -107,7 +105,7 @@ function JoinGroupForm({ onClose, onJoin }) {
         style={{ zIndex: 100000 }}
         onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="chewy text-xl text-purple-700">Join a Group 🤝</h2>
+          <h2 className="chewy text-xl text-purple-700">Join a Group</h2>
           <button onClick={onClose} className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 font-bold">×</button>
         </div>
         <input value={code} onChange={e=>setCode(e.target.value.toUpperCase())} placeholder="Invite code (e.g. AB12C)"
@@ -121,7 +119,6 @@ function JoinGroupForm({ onClose, onJoin }) {
     </motion.div>, document.body
   );
 }
-
 // ── Group Viewer ─────────────────────────────────────────────────────────────
 function GroupViewer({ group, onClose, me }) {
   const [entries, setEntries] = useState([]);
@@ -131,7 +128,7 @@ function GroupViewer({ group, onClose, me }) {
   const [posting, setPosting] = useState(false);
   const [copied, setCopied]   = useState(false);
 
-  const MOODS = ['😊','😔','🥰','😤','🥺','🤩'];
+  const MOODS = ['happy', 'sad', 'grateful', 'frustrated', 'anxious', 'excited'];
 
   useEffect(() => {
     api.get(`/diary-entries/groups/${group._id}`)
@@ -172,7 +169,7 @@ function GroupViewer({ group, onClose, me }) {
         <div className="h-1.5" style={{ background:'linear-gradient(90deg,#f9a8d4,#c4b5fd,#93c5fd)' }} />
         <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-3">
-            <span className="text-2xl">{group.coverEmoji || '📖'}</span>
+            <GroupCoverMark kind={group.coverEmoji || "custom"} size={38} />
             <div>
               <h2 className="font-black text-gray-800">{group.name}</h2>
               <p className="text-xs text-gray-400">{group.members?.length || 0} members</p>
@@ -194,7 +191,7 @@ function GroupViewer({ group, onClose, me }) {
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {entries.length === 0 ? (
             <div className="text-center py-10 text-gray-400">
-              <div className="text-4xl mb-2">📖</div>
+              <KeepsakeIllustration kind="book" />
               <p className="text-sm font-semibold">No entries yet. Be the first!</p>
             </div>
           ) : entries.map(e => (
@@ -222,8 +219,10 @@ function GroupViewer({ group, onClose, me }) {
               className="flex-1 px-3 py-2 border-2 border-purple-100 rounded-xl text-sm font-semibold outline-none focus:border-purple-300" />
             <div className="flex gap-1">
               {MOODS.map(m => (
-                <button key={m} onClick={() => setMood(mood===m?null:m)}
-                  className={`w-7 h-7 rounded-lg text-sm transition-all ${mood===m ? 'bg-purple-200 scale-110' : 'bg-gray-100 hover:bg-purple-50'}`}>{m}</button>
+                <button key={m} type="button" aria-label={m} aria-pressed={mood === m} onClick={() => setMood(mood===m?null:m)}
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all ${mood===m ? 'bg-purple-200 scale-110' : 'bg-gray-100 hover:bg-purple-50'}`}>
+                  <MoodFace mood={m} size={22} />
+                </button>
               ))}
             </div>
           </div>
@@ -264,7 +263,7 @@ export default function GroupDiary({ me }) {
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <Users size={16} className="text-pink-500" />
-          <h4 className="chewy text-lg text-pink-600">Group Diaries 👯</h4>
+          <h4 className="chewy text-lg text-pink-600">Group Diaries</h4>
         </div>
         <div className="flex gap-1">
           <button onClick={() => setShowJoin(true)}
@@ -285,24 +284,29 @@ export default function GroupDiary({ me }) {
         </div>
       ) : groups.length === 0 ? (
         <div className="text-center py-6 text-gray-400">
-          <div className="text-3xl mb-2">👯</div>
+          <GroupCoverMark kind="friends" size={52} className="mx-auto mb-2" />
           <p className="text-xs font-semibold">No group diaries yet!</p>
           <p className="text-xs mt-0.5">Create one or join with a code</p>
         </div>
       ) : (
-        <div className="space-y-2">
-          {groups.map(g => (
-            <button key={g._id} onClick={() => setViewing(g)}
-              className="w-full flex items-center gap-3 px-3 py-3 rounded-2xl border-2 border-pink-100 bg-pink-50 hover:bg-pink-100 hover:border-pink-200 transition-all text-left">
-              <span className="text-xl">{g.coverEmoji || '📖'}</span>
+        <motion.div layout className="space-y-2">
+          <AnimatePresence initial={false}>
+          {groups.map((g, index) => (
+            <motion.button key={g._id} layout onClick={() => setViewing(g)}
+              initial={{ opacity: 0, y: 10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: -8 }}
+              transition={{ duration: 0.22, delay: Math.min(index * 0.045, 0.18), ease: [0.22, 1, 0.36, 1] }}
+              whileHover={{ y: -2 }} whileTap={{ scale: 0.99 }}
+              className="group w-full flex items-center gap-3 px-3 py-3 rounded-2xl border-2 border-pink-100 bg-gradient-to-r from-pink-50 to-white hover:from-pink-100 hover:to-purple-50 hover:border-pink-200 focus-visible:ring-2 focus-visible:ring-pink-300 transition-colors text-left">
+              <GroupCoverMark kind={g.coverEmoji || "custom"} size={38} />
               <div className="flex-1 min-w-0">
                 <p className="font-bold text-sm text-pink-800 truncate">{g.name}</p>
                 <p className="text-[10px] text-pink-500">{g.members?.length || 0} members</p>
               </div>
-              <BookOpen size={13} className="text-pink-400 flex-shrink-0" />
-            </button>
+              <BookOpen size={13} className="text-pink-400 flex-shrink-0 transition-transform duration-200 group-hover:rotate-[-8deg] group-hover:scale-110" />
+            </motion.button>
           ))}
-        </div>
+          </AnimatePresence>
+        </motion.div>
       )}
 
       <AnimatePresence>

@@ -5,6 +5,7 @@ import { FaCheckCircle, FaArrowLeft } from 'react-icons/fa';
 import { Camera, Bell, Moon, Lock, Star, User } from 'lucide-react';
 import api from '../utils/auth';
 import { compressImage } from '../utils/compressImage';
+import Spinner from '../components/Spinner';
 
 const achievements = [
   { label: 'Explorer¨', level: 3, progress: 9,  total: 10, color: '#f59e0b', bg: 'bg-amber-100' },
@@ -66,8 +67,8 @@ export default function ProfileSettingsPage({ onClose }) {
     <div className="min-h-screen flex items-center justify-center"
       style={{ background: "linear-gradient(160deg,#fce4f3,#ede9ff,#dbeafe)" }}>
       <div className="flex flex-col items-center gap-3">
-        <div className="w-10 h-10 rounded-full border-4 border-pink-300 border-t-pink-600 animate-spin" />
-        <p className="text-purple-400 text-sm animate-pulse">Loading profile¸</p>
+        <Spinner label="Loading profile" />
+        <p className="text-purple-500 text-sm" aria-hidden="true">Loading profile</p>
       </div>
     </div>
   );
@@ -118,13 +119,25 @@ export default function ProfileSettingsPage({ onClose }) {
         </div>
 
         {/* Tabs */}
-        <div className="flex justify-center gap-2 mb-6">
+        <div className="flex justify-center gap-2 mb-6" role="tablist" aria-label="Profile sections"
+          onKeyDown={event => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            const tabIds = ['profile', 'settings', 'achieve'];
+            const current = tabIds.indexOf(activeTab);
+            const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabIds.length - 1
+              : (current + (event.key === 'ArrowRight' ? 1 : -1) + tabIds.length) % tabIds.length;
+            setActiveTab(tabIds[next]);
+            event.currentTarget.querySelectorAll('[role="tab"]')[next]?.focus();
+          }}>
           {[
             { id: 'profile',  label: ' Profile'      },
             { id: 'settings', label: 'Settings'     },
             { id: 'achieve',  label: 'Achievements' },
           ].map(tab => (
-            <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+            <button key={tab.id} id={`profile-tab-${tab.id}`} role="tab" aria-selected={activeTab === tab.id}
+              aria-controls={`profile-panel-${tab.id}`} tabIndex={activeTab === tab.id ? 0 : -1}
+              onClick={() => setActiveTab(tab.id)}
               className={`px-5 py-2 rounded-2xl text-sm font-semibold transition-all ${activeTab === tab.id
                 ? 'text-white shadow-md scale-105'
                 : 'bg-white/60 text-purple-500 hover:bg-white/80'}`}
@@ -141,7 +154,7 @@ export default function ProfileSettingsPage({ onClose }) {
 
             {/* Profile tab */}
             {activeTab === 'profile' && (
-              <Motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+              <Motion.div id="profile-panel-profile" role="tabpanel" aria-labelledby="profile-tab-profile" tabIndex={0} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
                 <h2 className="chewy text-2xl text-purple-700 mb-4">Edit your details</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
@@ -173,7 +186,7 @@ export default function ProfileSettingsPage({ onClose }) {
                   </button>
                   {showProfileSuccess && (
                     <Motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}
-                      className="flex items-center gap-1.5 text-emerald-600 font-semibold text-sm">
+                      role="status" aria-live="polite" className="flex items-center gap-1.5 text-emerald-600 font-semibold text-sm">
                       <FaCheckCircle size={18} /> Saved!
                     </Motion.div>
                   )}
@@ -183,7 +196,7 @@ export default function ProfileSettingsPage({ onClose }) {
 
             {/* Settings tab */}
             {activeTab === 'settings' && (
-              <Motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
+              <Motion.div id="profile-panel-settings" role="tabpanel" aria-labelledby="profile-tab-settings" tabIndex={0} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
                 <h2 className="chewy text-2xl text-purple-700 mb-4">Preferences</h2>
 
                 {[
@@ -224,7 +237,7 @@ export default function ProfileSettingsPage({ onClose }) {
                   </button>
                   {showSettingsSuccess && (
                     <Motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}
-                      className="flex items-center gap-1.5 text-emerald-600 font-semibold text-sm">
+                      role="status" aria-live="polite" className="flex items-center gap-1.5 text-emerald-600 font-semibold text-sm">
                       <FaCheckCircle size={18} /> Saved!
                     </Motion.div>
                   )}
@@ -234,7 +247,7 @@ export default function ProfileSettingsPage({ onClose }) {
 
             {/* Achievements tab */}
             {activeTab === 'achieve' && (
-              <Motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+              <Motion.div id="profile-panel-achieve" role="tabpanel" aria-labelledby="profile-tab-achieve" tabIndex={0} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
                 <h2 className="chewy text-2xl text-purple-700 mb-6">Your Achievements</h2>
                 <div className="space-y-5">
                   {achievements.map((a, i) => (

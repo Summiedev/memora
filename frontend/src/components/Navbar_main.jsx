@@ -4,7 +4,7 @@ import {
   Bell, Settings, LogOut, X, Home, Archive,
   Users, BookOpen, ChevronDown, Menu,
 } from "lucide-react";
-import { AnimatePresence,motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import TimeCapsuleModal from "./CreateCapsuleForm";
 import ProfileSettingsPage from "../pages/Profile_Settings";
@@ -18,6 +18,7 @@ const NAV_LINKS = [
 ];
 
 const Navbar_Main = () => {
+  const shouldReduceMotion = useReducedMotion();
   const [showNotif,        setShowNotif]        = useState(false);
   const [showProfile,      setShowProfile]      = useState(false);
   const [showSettingsPage, setShowSettingsPage] = useState(false);
@@ -126,12 +127,16 @@ const Navbar_Main = () => {
                   const isActive = currentPath === href;
                   return (
                     <NavLink key={href} to={href}
-                      className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 quicksand ${
+                      aria-current={isActive ? "page" : undefined}
+                      className={`relative flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-colors duration-200 quicksand ${
                         isActive
-                          ? "bg-violet-100 text-violet-700"
+                          ? "text-violet-700"
                           : "text-gray-500 hover:bg-violet-50 hover:text-violet-600"
                       }`}>
-                      <Icon size={15} />{label}
+                      {isActive && <motion.span layoutId="desktop-nav-active" aria-hidden="true"
+                        className="absolute inset-0 z-0 rounded-xl bg-violet-100"
+                        transition={shouldReduceMotion ? { duration: 0.01 } : { type: "spring", stiffness: 420, damping: 34 }} />}
+                      <span className="relative z-10 inline-flex items-center gap-1.5"><Icon size={15} />{label}</span>
                     </NavLink>
                   );
                 })}
@@ -168,7 +173,7 @@ const Navbar_Main = () => {
                         <div className="max-h-72 overflow-y-auto">
                           {notifications.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-10 text-center px-4">
-                              <span className="text-3xl mb-2">🔔</span>
+                              <span className="mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-50 text-violet-400"><Bell size={25} strokeWidth={1.6} aria-hidden="true" /></span>
                               <p className="text-sm text-gray-400 quicksand">All caught up!</p>
                             </div>
                           ) : notifications.map((n) => (
@@ -256,7 +261,7 @@ const Navbar_Main = () => {
                         <div className="max-h-64 overflow-y-auto">
                           {notifications.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-8 text-center px-4">
-                              <span className="text-2xl mb-2">🔔</span>
+                              <span className="mb-2 flex h-10 w-10 items-center justify-center rounded-2xl bg-violet-50 text-violet-400"><Bell size={21} strokeWidth={1.6} aria-hidden="true" /></span>
                               <p className="text-sm text-gray-400 quicksand">All caught up!</p>
                             </div>
                           ) : notifications.map((n) => (

@@ -1,18 +1,18 @@
 import React, { useState, useRef, useEffect } from "react";
 import api from '../utils/auth';
 import axios from 'axios';
-import { motion, AnimatePresence } from "framer-motion";
-import { Smile, Save, X, Mic, MicOff, Lock, Play, Pause, Square, Flame } from "lucide-react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { Save, X, Mic, MicOff, Lock, Play, Pause, Square, Flame, Check } from "lucide-react";
+import MoodFace from './MoodFace';
 
-const STICKERS = ['🌸','✨','💌','🎀','🌷','⭐','🦋','🌈','💫','🍀','🌙','☀️','🎵','💝','🌺'];
 const MOODS = [
-  { emoji:'😊', label:'happy',   display:'Happy',    color:'#fbbf24' },
-  { emoji:'😌', label:'peaceful',display:'Peaceful', color:'#34d399' },
-  { emoji:'🥺', label:'anxious', display:'Anxious',  color:'#a78bfa' },
-  { emoji:'😔', label:'sad',     display:'Sad',      color:'#64748b' },
-  { emoji:'😤', label:'angry',   display:'Frustrated',color:'#f87171'},
-  { emoji:'🥰', label:'grateful',display:'Grateful', color:'#f472b6' },
-  { emoji:'🤩', label:'excited', display:'Excited',  color:'#fb923c' },
+  { label:'happy',   display:'Happy',    color:'#fbbf24' },
+  { label:'peaceful',display:'Peaceful', color:'#34d399' },
+  { label:'anxious', display:'Anxious',  color:'#a78bfa' },
+  { label:'sad',     display:'Sad',      color:'#64748b' },
+  { label:'angry',   display:'Frustrated',color:'#f87171'},
+  { label:'grateful',display:'Grateful', color:'#f472b6' },
+  { label:'excited', display:'Excited',  color:'#fb923c' },
 ];
 
 // ── Voice Recorder Component ─────────────────────────────────────────────────
@@ -45,7 +45,7 @@ function VoiceRecorder({ onRecorded, existingUrl }) {
       setState("recording");
       timerRef.current = setInterval(() => setSeconds(s => s + 1), 1000);
     } catch {
-      alert("Microphone access denied 🎙️");
+      alert("Microphone access denied.");
     }
   };
 
@@ -111,11 +111,11 @@ function VoiceRecorder({ onRecorded, existingUrl }) {
 
 // ── Main Form ────────────────────────────────────────────────────────────────
 export function DiaryEntryForm({ closeForm, onCreate, groupId }) {
+  const shouldReduceMotion = useReducedMotion();
   const [title, setTitle]         = useState("");
   const [entryText, setEntryText] = useState("");
   const [mood, setMood]           = useState(null);
   const [loading, setLoading]     = useState(false);
-  const [showStickers, setShowStickers] = useState(false);
   const [charCount, setCharCount] = useState(0);
   const [showSuccess, setShowSuccess] = useState(false);
   const [isSecret, setIsSecret]   = useState(false);
@@ -144,7 +144,7 @@ export function DiaryEntryForm({ closeForm, onCreate, groupId }) {
     e.preventDefault();
     if (!title.trim())     { alert("Give your entry a title ✦"); return; }
     if (!entryText.trim() && !voiceData) { alert("Write something or record a voice note ♡"); return; }
-    if (isSecret && pin.length !== 4) { alert("PIN must be exactly 4 digits 🔒"); return; }
+    if (isSecret && pin.length !== 4) { alert("PIN must be exactly 4 digits."); return; }
 
     try {
       setLoading(true);
@@ -250,15 +250,20 @@ fd.append('folder', folder);
 
           {/* Mood picker */}
           <div className="mt-3">
-            <p className="text-[10px] font-bold text-purple-400 uppercase tracking-wider mb-1.5">Today's mood</p>
-            <div className="flex gap-2 flex-wrap">
+            <p id="diary-mood-label" className="text-[10px] font-bold text-purple-400 uppercase tracking-wider mb-1.5">Today's mood</p>
+            <div role="group" aria-labelledby="diary-mood-label" className="flex gap-2 flex-wrap">
               {MOODS.map(m => (
-                <button key={m.label} type="button"
+                <motion.button key={m.label} type="button"
+                  aria-pressed={mood?.label === m.label}
                   onClick={() => setMood(mood?.label === m.label ? null : m)}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border-2 transition-all ${mood?.label === m.label ? 'scale-110 shadow-md border-transparent text-white' : 'border-transparent bg-white/60 text-gray-600 hover:scale-105'}`}
+                  whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
+                  animate={{ scale: mood?.label === m.label ? 1.035 : 1, y: mood?.label === m.label && !shouldReduceMotion ? -1 : 0 }}
+                  transition={shouldReduceMotion ? { duration: 0.08 } : { type:'spring', stiffness:420, damping:26 }}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border-2 transition-colors ${mood?.label === m.label ? 'shadow-md border-transparent text-white' : 'border-transparent bg-white/60 text-gray-600 hover:bg-white'}`}
                   style={mood?.label === m.label ? { background:m.color } : { background:'rgba(255,255,255,0.8)' }}>
-                  <span>{m.emoji}</span> {m.display}
-                </button>
+                  <MoodFace mood={m.label} size={18} /> {m.display}
+                  {mood?.label === m.label && <Check size={12} aria-hidden="true" />}
+                </motion.button>
               ))}
             </div>
           </div>
@@ -284,20 +289,6 @@ fd.append('folder', folder);
               <span className="text-xs italic font-semibold">I</span>
             </button>
             <div className="w-px h-4 bg-purple-100 mx-0.5" />
-            <div className="relative">
-              <button type="button" onClick={() => setShowStickers(s => !s)}
-                className="flex items-center gap-1 px-2.5 h-7 rounded-lg bg-white border border-purple-100 text-purple-600 hover:bg-purple-50 text-xs font-semibold shadow-sm">
-                <Smile size={12} /> Stickers
-              </button>
-              {showStickers && (
-                <div className="absolute top-9 left-0 z-20 bg-white rounded-2xl shadow-xl border border-purple-100 p-3 grid grid-cols-5 gap-1.5" style={{ minWidth:'180px' }}>
-                  {STICKERS.map(s => (
-                    <button key={s} type="button" onClick={() => { insertText(s+' '); setShowStickers(false); }}
-                      className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-purple-50 text-lg">{s}</button>
-                  ))}
-                </div>
-              )}
-            </div>
           </div>
 
           <textarea ref={textRef} value={entryText} onChange={e => { if (e.target.value.length > MAX) return; setEntryText(e.target.value); setCharCount(e.target.value.length); }}
@@ -321,7 +312,7 @@ fd.append('folder', folder);
                 </button>
                 <button type="button" onClick={() => setBurnAfter(b => !b)}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition-all ${burnAfter ? 'bg-red-500 text-white border-red-500' : 'bg-white border-red-200 text-red-500 hover:bg-red-50'}`}>
-                  🔥 Burn after reading
+                  <Flame size={12} aria-hidden="true" /> Burn after reading
                 </button>
               </div>
               {isSecret && (
@@ -360,11 +351,21 @@ fd.append('folder', folder);
               className="px-4 py-2.5 rounded-2xl text-sm font-semibold text-purple-500 bg-purple-50 hover:bg-purple-100 transition-colors">
               Cancel
             </button>
-            <button type="button" onClick={handleSave} disabled={loading || showSuccess}
+            <motion.button type="button" onClick={handleSave} disabled={loading || showSuccess}
               className="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-bold text-white shadow-md transition-all hover:scale-105 disabled:opacity-70"
-              style={{ background: showSuccess ? 'linear-gradient(135deg,#10b981,#059669)' : 'linear-gradient(135deg,#ec4899,#8b5cf6)' }}>
-              {showSuccess ? <><span>✓</span> Saved!</> : loading ? 'Saving…' : <><Save size={15}/> Save Entry</>}
-            </button>
+              style={{ background: showSuccess ? 'linear-gradient(135deg,#10b981,#059669)' : 'linear-gradient(135deg,#ec4899,#8b5cf6)' }}
+              whileTap={loading || showSuccess || shouldReduceMotion ? undefined : { scale: 0.97 }}>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span key={showSuccess ? 'saved' : loading ? 'saving' : 'ready'}
+                  className="inline-flex items-center gap-2"
+                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -3 }}
+                  transition={{ duration: shouldReduceMotion ? 0.06 : 0.12 }}>
+                  {showSuccess ? <><Check size={15} /> Changes saved</> : loading ? 'Saving…' : <><Save size={15}/> Save Entry</>}
+                </motion.span>
+              </AnimatePresence>
+            </motion.button>
           </div>
         </div>
       </motion.div>

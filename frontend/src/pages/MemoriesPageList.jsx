@@ -15,6 +15,7 @@ import { DiaryEntryForm } from "../components/DiaryEntryForm";
 import PhotoAlbumForm from "../components/PhotoAlbumForm";
 import MobileBottomNav from "../components/MobileBottomNav";
 import api from "../utils/auth";
+import KeepsakeIllustration from "../components/KeepsakeIllustration";
 
 export default function MemoriesListPage() {
   const [activeTab, setActiveTab] = useState("all");
@@ -108,35 +109,43 @@ export default function MemoriesListPage() {
         <MobileBottomNav />
 
         <div className="app-container py-8 pb-24 md:pb-8">
-          <div className="mb-6 text-center">
-            <h1 className="chewy text-4xl bg-gradient-to-r from-violet-600 to-blue-500 bg-clip-text text-transparent mb-1">
-              My Memories ✧･ﾟ
-            </h1>
-            <p className="text-sm text-gray-400 quicksand">
-              {totalCount} memor{totalCount !== 1 ? "ies" : "y"} saved
-            </p>
-          </div>
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+            className="relative mb-6 flex items-center justify-center gap-3 overflow-hidden rounded-[1.75rem] border border-violet-100 bg-gradient-to-r from-white/90 via-violet-50/80 to-blue-50/80 px-5 py-5 text-center shadow-sm sm:py-6">
+            <span aria-hidden="true" className="absolute -right-5 -top-8 h-24 w-24 rounded-full border border-violet-200/60" />
+            <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white bg-white text-violet-500 shadow-sm transition-transform duration-200 hover:-rotate-6">
+              <BookOpen size={22} strokeWidth={1.8} />
+            </span>
+            <div className="relative text-left">
+              <h1 className="chewy text-3xl text-violet-800 sm:text-4xl">My memories</h1>
+              <p className="mt-0.5 text-xs font-semibold text-violet-400 quicksand sm:text-sm">
+                {totalCount} memor{totalCount !== 1 ? "ies" : "y"} tucked away
+              </p>
+            </div>
+          </motion.div>
 
           <div className="flex flex-col xl:flex-row gap-5">
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
                 <div className="flex flex-wrap gap-2">
                   {TABS.map(({ key, label, icon: Icon }) => (
-                    <button
+                    <motion.button
                       key={key}
                       onClick={() => setActiveTab(key)}
-                      className={`flex items-center gap-2 px-4 py-2 rounded-2xl text-sm font-semibold transition-all ${
+                      whileTap={{ scale: 0.97 }}
+                      aria-pressed={activeTab === key}
+                      className={`relative isolate flex items-center gap-2 px-4 py-2 rounded-2xl text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${
                         activeTab === key
-                          ? "bg-gradient-to-r from-violet-500 to-blue-500 text-white shadow-md"
+                          ? "text-white shadow-md"
                           : "bg-white text-gray-500 hover:bg-violet-50 border border-violet-100"
                       }`}
                     >
-                      <Icon size={14} />
-                      {label}
+                      {activeTab === key && <motion.span layoutId="memories-tab-pill" className="absolute inset-0 -z-10 rounded-2xl bg-gradient-to-r from-violet-500 to-blue-500" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                      <Icon size={14} className="relative" />
+                      <span className="relative">{label}</span>
 
                       {key === "diaries" && diaries.length > 0 && (
                         <span
-                          className={`text-xs px-1.5 py-0.5 rounded-full ${
+                          className={`relative text-xs px-1.5 py-0.5 rounded-full ${
                             activeTab === key
                               ? "bg-white/20 text-white"
                               : "bg-violet-100 text-violet-600"
@@ -148,7 +157,7 @@ export default function MemoriesListPage() {
 
                       {key === "photos" && albums.length > 0 && (
                         <span
-                          className={`text-xs px-1.5 py-0.5 rounded-full ${
+                          className={`relative text-xs px-1.5 py-0.5 rounded-full ${
                             activeTab === key
                               ? "bg-white/20 text-white"
                               : "bg-blue-100 text-blue-600"
@@ -157,7 +166,7 @@ export default function MemoriesListPage() {
                           {albums.length}
                         </span>
                       )}
-                    </button>
+                    </motion.button>
                   ))}
                 </div>
 
@@ -201,7 +210,7 @@ export default function MemoriesListPage() {
                   animate={{ opacity: 1, y: 0 }}
                   className="text-center py-20"
                 >
-                  <div className="text-6xl mb-4">{filterSecret ? "🔒" : "✨"}</div>
+                  <KeepsakeIllustration kind={filterSecret ? "capsule" : "book"} />
                   <p className="text-lg font-semibold text-gray-500 quicksand">
                     {filterSecret ? "No secret entries" : "No memories yet"}
                   </p>
@@ -212,17 +221,12 @@ export default function MemoriesListPage() {
                   </p>
                 </motion.div>
               ) : (
-                <motion.div
-                  key={`${activeTab}-${filterSecret}`}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25 }}
-                  className="grid grid-cols-1 sm:grid-cols-2 gap-5"
-                >
+                <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <AnimatePresence initial={false} mode="popLayout">
                   {filteredData().map((item) =>
-                    item.photos ? (
+                    <motion.div key={item._id} layout initial={{ opacity: 0, y: 12, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1], layout: { type: "spring", stiffness: 360, damping: 32 } }}>
+                    {item.photos ? (
                       <PhotoAlbumCard
-                        key={item._id}
                         album={item}
                         onDelete={handleAlbumDelete}
                         onView={() => {
@@ -233,7 +237,6 @@ export default function MemoriesListPage() {
                       />
                     ) : (
                       <DiaryCard
-                        key={item._id}
                         entry={item}
                         onView={() => {
                           setSelectedMemory(item);
@@ -242,8 +245,10 @@ export default function MemoriesListPage() {
                         onDelete={handleDiariesDelete}
                         onShare={() => {}}
                       />
-                    )
+                    )}
+                    </motion.div>
                   )}
+                  </AnimatePresence>
                 </motion.div>
               )}
             </div>
@@ -272,8 +277,6 @@ export default function MemoriesListPage() {
             } else {
               setDiaries((prev) => prev.map((x) => (x._id === updated._id ? updated : x)));
             }
-            setSelectedMemory(null);
-            setSelectedType(null);
           }}
           onDelete={(id) => {
             if (selectedType === "photo") {

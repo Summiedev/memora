@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import api from '../utils/auth';
-import { X, Lock, Unlock, Clock, Send, Trash2 } from 'lucide-react';
+import { X, Lock, Unlock, Clock, Send, Trash2, AlertTriangle } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
 const formatFullDate = (ts) =>
   new Date(ts).toLocaleDateString([], {
@@ -11,16 +12,28 @@ const formatFullDate = (ts) =>
 const useCountdown = (targetDate) => {
   const [timeLeft, setTimeLeft] = useState('');
   const [isPast, setIsPast] = useState(false);
+  const [justUnlocked, setJustUnlocked] = useState(false);
+  const wasLocked = useRef(false);
+  const unlockTimer = useRef(null);
 
   useEffect(() => {
     if (!targetDate) return;
+    let id;
     const tick = () => {
       const diff = new Date(targetDate).getTime() - Date.now();
       if (diff <= 0) {
+        if (id) clearInterval(id);
+        if (wasLocked.current) {
+          setJustUnlocked(true);
+          unlockTimer.current = setTimeout(() => setJustUnlocked(false), 650);
+        }
+        wasLocked.current = false;
         setIsPast(true);
         setTimeLeft('');
         return;
       }
+      wasLocked.current = true;
+      setJustUnlocked(false);
       setIsPast(false);
       const days    = Math.floor(diff / 86400000);
       const hours   = Math.floor((diff % 86400000) / 3600000);
@@ -31,11 +44,14 @@ const useCountdown = (targetDate) => {
       else                 setTimeLeft(`${minutes}m ${seconds}s`);
     };
     tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
+    if (new Date(targetDate).getTime() > Date.now()) id = setInterval(tick, 1000);
+    return () => {
+      clearInterval(id);
+      clearTimeout(unlockTimer.current);
+    };
   }, [targetDate]);
 
-  return { timeLeft, isPast };
+  return { timeLeft, isPast, justUnlocked };
 };
 
 const ViewCapsuleModal = ({ isOpen, closeModal, capsuleId }) => {
@@ -45,8 +61,9 @@ const ViewCapsuleModal = ({ isOpen, closeModal, capsuleId }) => {
   const [loading, setLoading]         = useState(true);
   const [errorMsg, setErrorMsg]       = useState('');
   const [postingComment, setPosting]  = useState(false);
+  const shouldReduceMotion = useReducedMotion();
 
-  const { timeLeft, isPast } = useCountdown(capsule?.sendDate);
+  const { timeLeft, isPast, justUnlocked } = useCountdown(capsule?.sendDate);
 
   // Derived: is this capsule still locked?
   const isStillLocked = capsule?.lockUntilSend && !isPast;
@@ -125,7 +142,7 @@ const ViewCapsuleModal = ({ isOpen, closeModal, capsuleId }) => {
         {/* Error */}
         {!loading && errorMsg && (
           <div className="flex-1 flex flex-col items-center justify-center py-16 px-6 text-center">
-            <div className="text-4xl mb-3">⚠️</div>
+            <div className="w-12 h-12 mb-3 rounded-2xl bg-rose-50 flex items-center justify-center"><AlertTriangle className="text-rose-400" size={24} aria-hidden="true" /></div>
             <p className="text-base font-semibold text-red-500 mb-4">{errorMsg}</p>
             <button onClick={closeModal} className="px-5 py-2 bg-blue-500 text-white rounded-xl text-sm font-medium hover:bg-blue-600">
               Close
@@ -164,15 +181,18 @@ const ViewCapsuleModal = ({ isOpen, closeModal, capsuleId }) => {
                   </h2>
                   <div className="flex items-center gap-2 mt-1 flex-wrap">
                     {/* Lock status badge */}
-                    {isStillLocked ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-50 border border-rose-100 text-rose-600 text-xs font-semibold">
-                        <Lock size={10} /> Locked
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-600 text-xs font-semibold">
-                        <Unlock size={10} /> Unlocked
-                      </span>
-                    )}
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.span key={isStillLocked ? 'locked' : 'unlocked'}
+                        initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 3 }}
+                        animate={{ opacity: 1, y: 0, scale: justUnlocked && !shouldReduceMotion ? 1.06 : 1 }}
+                        exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -3 }}
+                        transition={{ duration: shouldReduceMotion ? 0.06 : 0.13 }}
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-xs font-semibold ${isStillLocked
+                          ? 'bg-rose-50 border-rose-100 text-rose-600'
+                          : 'bg-emerald-50 border-emerald-100 text-emerald-600'}`}>
+                        {isStillLocked ? <><Lock size={10} /> Locked</> : <><Unlock size={10} /> Unlocked</>}
+                      </motion.span>
+                    </AnimatePresence>
                     {/* Category */}
                     {capsule.category && (
                       <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-600 text-xs font-medium border border-blue-100">
@@ -221,7 +241,7 @@ const ViewCapsuleModal = ({ isOpen, closeModal, capsuleId }) => {
                     </p>
                     {timeLeft && (
                       <p className="text-lg font-bold text-rose-500 mt-3 tracking-tight">
-                        ⏳ {timeLeft}
+                        {timeLeft}
                       </p>
                     )}
                   </div>
@@ -300,7 +320,7 @@ const ViewCapsuleModal = ({ isOpen, closeModal, capsuleId }) => {
                     {/* Comments list */}
                     <div className="space-y-3">
                       {comments.length === 0 ? (
-                        <p className="text-sm text-gray-400 italic text-center py-4">No comments yet — be the first! ✨</p>
+                        <p className="text-sm text-gray-400 italic text-center py-4">No comments yet — be the first!</p>
                       ) : (
                         comments.map((c) => {
                           let avatarSrc = null;

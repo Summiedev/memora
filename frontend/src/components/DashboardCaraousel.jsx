@@ -29,13 +29,13 @@ const DashboardMiniCarousel = () => {
 
   const getStatus = (capsule) => {
     if (capsule.status === 'Pending') {
-      return '⏳ Pending'; 
+      return 'Pending';
     } else if (capsule.status === 'Sent') {
-      return '📤 Sent';
+      return 'Sent';
     } else if (capsule.status === 'Locked') {
-      return '🔒 Locked'; 
+      return 'Locked';
     } else {
-      return '🔓 Unlocked'; 
+      return 'Unlocked';
     }
   };
   

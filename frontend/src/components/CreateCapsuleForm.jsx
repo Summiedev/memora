@@ -810,17 +810,19 @@ import api from '../utils/auth';
 // };
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
-import { Upload, X, Lock, Bell, Users, Tag, ImageIcon, ChevronRight, ChevronLeft, Check, Sparkles, Calendar } from 'lucide-react';
-import { AnimatePresence,motion } from 'framer-motion';
+import { Upload, X, Lock, Bell, Users, Tag, ImageIcon, ChevronRight, ChevronLeft, Check, Sparkles, Calendar, CircleAlert, Mail } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import MoodFace from './MoodFace';
+import KeepsakeIllustration from './KeepsakeIllustration';
 
 // ── colour palette for emotion tags ──────────────────────────────────
 const EMOTIONS = [
-  { id:'joy',       label:'Joy',       emoji:'😊', bg:'bg-yellow-100', active:'bg-yellow-400', text:'text-yellow-700' },
-  { id:'love',      label:'Love',      emoji:'💕', bg:'bg-pink-100',   active:'bg-pink-400',   text:'text-pink-700'   },
-  { id:'nostalgia', label:'Nostalgic', emoji:'🌅', bg:'bg-orange-100', active:'bg-orange-400', text:'text-orange-700' },
-  { id:'hope',      label:'Hopeful',   emoji:'🌟', bg:'bg-blue-100',   active:'bg-blue-400',   text:'text-blue-700'   },
-  { id:'sadness',   label:'Bittersweet',emoji:'🌧️',bg:'bg-indigo-100',active:'bg-indigo-400', text:'text-indigo-700' },
-  { id:'gratitude', label:'Grateful',  emoji:'🙏', bg:'bg-teal-100',   active:'bg-teal-400',   text:'text-teal-700'   },
+  { id:'joy',       label:'Joy',       bg:'bg-yellow-100', active:'bg-yellow-400', text:'text-yellow-700' },
+  { id:'love',      label:'Love',      bg:'bg-pink-100',   active:'bg-pink-400',   text:'text-pink-700'   },
+  { id:'nostalgia', label:'Nostalgic', bg:'bg-orange-100', active:'bg-orange-400', text:'text-orange-700' },
+  { id:'hope',      label:'Hopeful',   bg:'bg-blue-100',   active:'bg-blue-400',   text:'text-blue-700'   },
+  { id:'sadness',   label:'Bittersweet',bg:'bg-indigo-100',active:'bg-indigo-400', text:'text-indigo-700' },
+  { id:'gratitude', label:'Grateful',  bg:'bg-teal-100',   active:'bg-teal-400',   text:'text-teal-700'   },
 ];
 
 const CATEGORIES = ['Personal','Memories','Milestones','Work','Other'];
@@ -876,6 +878,8 @@ const Toggle = ({ checked, onChange, label, sub, icon }) => (
 // ─────────────────────────────────────────────────────────────────────
 const TimeCapsuleModal = ({ isOpen, closeModal, addCapsule }) => {
   const [step, setStep] = useState(1);
+  const [stepDirection, setStepDirection] = useState(1);
+  const shouldReduceMotion = useReducedMotion();
   const TOTAL_STEPS = 4;
 
   // basics
@@ -906,9 +910,20 @@ const TimeCapsuleModal = ({ isOpen, closeModal, addCapsule }) => {
   // ui
   const [uploading, setUploading]   = useState(false);
   const [uploadPct, setUploadPct]   = useState(0);
+  const [saved, setSaved] = useState(false);
   const [errors, setErrors]         = useState({});
   const fileRef = useRef();
   const coverRef = useRef();
+  const closeTimer = useRef(null);
+
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+
+  useEffect(() => {
+    if (isOpen) {
+      setSaved(false);
+      setUploadPct(0);
+    }
+  }, [isOpen]);
 
   const minDate = getNow();
 
@@ -931,14 +946,14 @@ const TimeCapsuleModal = ({ isOpen, closeModal, addCapsule }) => {
     }
     if (step === 3) {
       if (!sendDate) { e.date = 'Please pick an unlock date'; }
-      else if (new Date(sendDate) <= new Date()) { e.date = 'Date must be in the future! ⏳'; }
+      else if (new Date(sendDate) <= new Date()) { e.date = 'Date must be in the future'; }
     }
     setErrors(e);
     return Object.keys(e).length === 0;
   };
 
-  const next = () => { if (validate()) setStep(s => Math.min(s + 1, TOTAL_STEPS)); };
-  const back = () => { setErrors({}); setStep(s => Math.max(s - 1, 1)); };
+  const next = () => { if (validate()) { setStepDirection(1); setStep(s => Math.min(s + 1, TOTAL_STEPS)); } };
+  const back = () => { setErrors({}); setStepDirection(-1); setStep(s => Math.max(s - 1, 1)); };
 
   // ── tag helpers ───────────────────────────────────────────────────
   const addTag = () => {
@@ -1009,7 +1024,8 @@ const TimeCapsuleModal = ({ isOpen, closeModal, addCapsule }) => {
 
       const res = await api.post('/capsules/create-capsule', payload);
       addCapsule && addCapsule(res.data.data);
-      closeModal();
+      setSaved(true);
+      closeTimer.current = setTimeout(closeModal, 450);
     } catch (err) {
       console.error(err);
       alert('Failed to create capsule. Please try again.');
@@ -1038,23 +1054,32 @@ const TimeCapsuleModal = ({ isOpen, closeModal, addCapsule }) => {
         <div className="px-6 pt-5 pb-4 flex-shrink-0 border-b border-purple-50">
           <div className="flex items-start justify-between mb-4">
             <div>
-              <h2 className="chewy text-2xl text-purple-800">New Time Capsule ✨</h2>
+              <h2 className="chewy text-2xl text-purple-800">New Time Capsule</h2>
               <p className="text-xs text-purple-400 mt-0.5">Seal a moment in time, forever ♡</p>
             </div>
             <button onClick={closeModal} className="w-8 h-8 rounded-full bg-purple-50 hover:bg-pink-50 flex items-center justify-center text-purple-400 hover:text-pink-500 font-bold text-lg transition-colors flex-shrink-0">×</button>
           </div>
           {/* step pills */}
-          <div className="flex gap-1.5 flex-wrap">
+          <div className="flex gap-1.5 flex-wrap" aria-label={`Step ${step} of ${TOTAL_STEPS}: ${stepLabels[step - 1]}`}>
             {stepLabels.map((l, i) => (
               <StepPill key={i} n={i+1} label={l} active={step === i+1} done={step > i+1} />
             ))}
           </div>
+          <div className="sr-only" role="status" aria-live="polite">Step {step} of {TOTAL_STEPS}: {stepLabels[step - 1]}</div>
         </div>
 
         {/* ── body ── */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
           <AnimatePresence mode="wait">
-            <motion.div key={step} initial={{ opacity:0, x:20 }} animate={{ opacity:1, x:0 }} exit={{ opacity:0, x:-20 }} transition={{ duration:0.2 }}>
+            <motion.div key={step}
+              custom={stepDirection}
+              variants={{
+                enter: (direction) => ({ opacity: 0, x: shouldReduceMotion ? 0 : direction * 12 }),
+                center: { opacity: 1, x: 0 },
+                exit: (direction) => ({ opacity: 0, x: shouldReduceMotion ? 0 : direction * -12 }),
+              }}
+              initial="enter" animate="center" exit="exit"
+              transition={{ duration: shouldReduceMotion ? 0.08 : 0.18, ease: [0.25, 1, 0.5, 1] }}>
 
               {/* ── STEP 1: Basics ────────────────────────────────── */}
               {step === 1 && (
@@ -1062,7 +1087,7 @@ const TimeCapsuleModal = ({ isOpen, closeModal, addCapsule }) => {
                   <div>
                     <label className="block text-xs font-bold text-purple-600 mb-1.5 uppercase tracking-wider">Capsule Title ✦</label>
                     <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Give it a sweet title..." className={inp} maxLength={80} />
-                    {errors.title && <p className="text-pink-500 text-xs mt-1">⚠ {errors.title}</p>}
+                    {errors.title && <p className="text-pink-500 text-xs mt-1 flex items-center gap-1"><CircleAlert size={13} aria-hidden="true" /> {errors.title}</p>}
                     <p className="text-right text-xs text-purple-300 mt-1">{title.length}/80</p>
                   </div>
 
@@ -1070,7 +1095,7 @@ const TimeCapsuleModal = ({ isOpen, closeModal, addCapsule }) => {
                     <label className="block text-xs font-bold text-purple-600 mb-1.5 uppercase tracking-wider">Your Message ♡</label>
                     <textarea value={message} onChange={e => setMessage(e.target.value)} placeholder="Write from the heart... what do you want to remember? What would you tell your future self?" rows={5}
                       className={inp + ' resize-none leading-relaxed'} maxLength={2000} />
-                    {errors.message && <p className="text-pink-500 text-xs mt-1">⚠ {errors.message}</p>}
+                    {errors.message && <p className="text-pink-500 text-xs mt-1 flex items-center gap-1"><CircleAlert size={13} aria-hidden="true" /> {errors.message}</p>}
                     <p className="text-right text-xs text-purple-300 mt-1">{message.length}/2000</p>
                   </div>
 
@@ -1089,7 +1114,7 @@ const TimeCapsuleModal = ({ isOpen, closeModal, addCapsule }) => {
 
                   {/* Emotions */}
                   <div>
-                    <label className="block text-xs font-bold text-purple-600 mb-2 uppercase tracking-wider">How does this feel? 🎭</label>
+                    <label className="block text-xs font-bold text-purple-600 mb-2 uppercase tracking-wider">How does this feel?</label>
                     <div className="flex flex-wrap gap-2">
                       {EMOTIONS.map(em => {
                         const on = emotions.includes(em.id);
@@ -1097,7 +1122,7 @@ const TimeCapsuleModal = ({ isOpen, closeModal, addCapsule }) => {
                           <button key={em.id} type="button"
                             onClick={() => setEmotions(p => on ? p.filter(x=>x!==em.id) : [...p, em.id])}
                             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border-2 transition-all ${on ? `${em.active} border-transparent text-white shadow-md` : `${em.bg} border-transparent ${em.text} hover:opacity-80`}`}>
-                            <span>{em.emoji}</span> {em.label}
+                            <MoodFace mood={em.id} size={22} /> {em.label}
                           </button>
                         );
                       })}
@@ -1133,7 +1158,7 @@ const TimeCapsuleModal = ({ isOpen, closeModal, addCapsule }) => {
                 <div className="space-y-5">
                   {/* Cover image */}
                   <div>
-                    <label className="block text-xs font-bold text-purple-600 mb-2 uppercase tracking-wider">Cover Image 🖼️</label>
+                    <label className="block text-xs font-bold text-purple-600 mb-2 uppercase tracking-wider">Cover Image</label>
                     <div className="grid grid-cols-3 gap-2 mb-3">
                       {COVER_IMAGES.map((img, i) => (
                         <button key={i} type="button" onClick={() => { setCoverImage(img.url); setCustomCover(null); setCustomCoverUrl(''); }}
@@ -1166,7 +1191,7 @@ const TimeCapsuleModal = ({ isOpen, closeModal, addCapsule }) => {
 
                   {/* Media files */}
                   <div>
-                    <label className="block text-xs font-bold text-purple-600 mb-2 uppercase tracking-wider">Attach Photos & Files 📎</label>
+                    <label className="block text-xs font-bold text-purple-600 mb-2 uppercase tracking-wider">Attach Photos &amp; Files</label>
                     <button type="button" onClick={() => fileRef.current.click()}
                       className="w-full py-6 rounded-2xl border-2 border-dashed border-purple-200 text-purple-400 hover:border-pink-300 hover:bg-pink-50 hover:text-pink-500 transition-all flex flex-col items-center gap-2">
                       <Upload size={22} />
@@ -1207,7 +1232,7 @@ const TimeCapsuleModal = ({ isOpen, closeModal, addCapsule }) => {
                       min={minDate}
                       className={inp + ' bg-white'}
                       style={{ colorScheme:'light' }} />
-                    {errors.date && <p className="text-pink-500 text-xs mt-2 font-medium">⚠ {errors.date}</p>}
+                    {errors.date && <p className="text-pink-500 text-xs mt-2 font-medium flex items-center gap-1"><CircleAlert size={13} aria-hidden="true" /> {errors.date}</p>}
                     {sendDate && new Date(sendDate) > new Date() && (
                       <div className="mt-3 flex items-center gap-2 text-emerald-600 text-xs font-semibold bg-emerald-50 px-3 py-2 rounded-xl">
                         <Check size={13} /> Unlocks {new Date(sendDate).toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric', hour:'2-digit', minute:'2-digit' })}
@@ -1217,7 +1242,7 @@ const TimeCapsuleModal = ({ isOpen, closeModal, addCapsule }) => {
 
                   {/* Preset quick picks */}
                   <div>
-                    <label className="block text-xs font-bold text-purple-600 mb-2 uppercase tracking-wider">Quick picks ⚡</label>
+                    <label className="block text-xs font-bold text-purple-600 mb-2 uppercase tracking-wider">Quick picks</label>
                     <div className="grid grid-cols-2 gap-2">
                       {[
                         { label:'1 week',   days:7   },
@@ -1242,10 +1267,10 @@ const TimeCapsuleModal = ({ isOpen, closeModal, addCapsule }) => {
 
                   <div className="space-y-3">
                     <Toggle checked={lockUntilSend} onChange={e => setLock(e.target.checked)}
-                      label="Lock until unlock date 🔒" sub="Content hidden until the date arrives"
+                      label="Lock until unlock date" sub="Content hidden until the date arrives"
                       icon={<Lock size={15} />} />
                     <Toggle checked={reminder} onChange={e => setReminder(e.target.checked)}
-                      label="Reminder 24h before 🔔" sub="Get notified the day before it unlocks"
+                      label="Reminder 24h before" sub="Get notified the day before it unlocks"
                       icon={<Bell size={15} />} />
                   </div>
                 </div>
@@ -1255,15 +1280,15 @@ const TimeCapsuleModal = ({ isOpen, closeModal, addCapsule }) => {
               {step === 4 && (
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-xs font-bold text-purple-600 mb-2 uppercase tracking-wider">Capsule visibility 👁️</label>
+                    <label className="block text-xs font-bold text-purple-600 mb-2 uppercase tracking-wider">Capsule visibility</label>
                     <div className="grid grid-cols-2 gap-3">
                       {[
-                        { id:'private', emoji:'🔒', title:'Private',  sub:'Only you can see it'       },
-                        { id:'shared',  emoji:'💌', title:'Shared',   sub:'Invite specific friends'   },
+                        { id:'private', icon:<Lock size={22} />, title:'Private',  sub:'Only you can see it'       },
+                        { id:'shared',  icon:<Mail size={22} />, title:'Shared',   sub:'Invite specific friends'   },
                       ].map(opt => (
                         <button key={opt.id} type="button" onClick={() => setCapsuleType(opt.id)}
                           className={`p-4 rounded-2xl border-2 text-left transition-all ${capsuleType === opt.id ? 'border-purple-400 bg-purple-50 shadow-md' : 'border-purple-100 bg-white hover:border-purple-200'}`}>
-                          <div className="text-2xl mb-1">{opt.emoji}</div>
+                          <div className="mb-1 text-purple-500">{opt.icon}</div>
                           <p className="font-bold text-sm text-purple-800">{opt.title}</p>
                           <p className="text-xs text-purple-400">{opt.sub}</p>
                         </button>
@@ -1278,7 +1303,7 @@ const TimeCapsuleModal = ({ isOpen, closeModal, addCapsule }) => {
                       </label>
                       {friendsList.length === 0 ? (
                         <div className="p-4 rounded-2xl bg-purple-50 text-center text-sm text-purple-400 border-2 border-dashed border-purple-100">
-                          <p className="text-2xl mb-1">🥺</p>
+                          <KeepsakeIllustration kind="book" />
                           <p>You don't have any friends added yet!</p>
                           <a href="/friends" className="text-purple-600 font-bold hover:text-pink-500 text-xs mt-1 inline-block">Go add some friends →</a>
                         </div>
@@ -1315,7 +1340,7 @@ const TimeCapsuleModal = ({ isOpen, closeModal, addCapsule }) => {
                     <div className="flex justify-between text-xs text-purple-700"><span className="text-purple-400">Title</span><span className="font-semibold truncate ml-4">{title || '—'}</span></div>
                     <div className="flex justify-between text-xs text-purple-700"><span className="text-purple-400">Category</span><span className="font-semibold">{category}</span></div>
                     <div className="flex justify-between text-xs text-purple-700"><span className="text-purple-400">Unlocks</span><span className="font-semibold">{sendDate ? new Date(sendDate).toLocaleDateString() : '—'}</span></div>
-                    <div className="flex justify-between text-xs text-purple-700"><span className="text-purple-400">Locked</span><span className="font-semibold">{lockUntilSend ? 'Yes 🔒' : 'No'}</span></div>
+                    <div className="flex justify-between text-xs text-purple-700"><span className="text-purple-400">Locked</span><span className="font-semibold">{lockUntilSend ? 'Yes' : 'No'}</span></div>
                     <div className="flex justify-between text-xs text-purple-700"><span className="text-purple-400">Media</span><span className="font-semibold">{mediaPreviews.length} file(s)</span></div>
                     <div className="flex justify-between text-xs text-purple-700"><span className="text-purple-400">Visibility</span><span className="font-semibold capitalize">{capsuleType}</span></div>
                   </div>
@@ -1335,7 +1360,7 @@ const TimeCapsuleModal = ({ isOpen, closeModal, addCapsule }) => {
               </div>
               <span className="text-xs font-bold text-purple-600 flex-shrink-0">{uploadPct}%</span>
             </div>
-            <p className="text-xs text-purple-400 text-center">Sealing your memories… ✨</p>
+            <p className="text-xs text-purple-400 text-center">Sealing your memories…</p>
           </div>
         )}
 
@@ -1346,10 +1371,11 @@ const TimeCapsuleModal = ({ isOpen, closeModal, addCapsule }) => {
             <ChevronLeft size={16} /> {step === 1 ? 'Cancel' : 'Back'}
           </button>
 
-          <div className="flex gap-1">
-            {Array.from({length: TOTAL_STEPS}).map((_, i) => (
-              <div key={i} className={`h-1.5 rounded-full transition-all ${step === i+1 ? 'w-6 bg-pink-400' : step > i+1 ? 'w-3 bg-emerald-400' : 'w-3 bg-purple-100'}`} />
-            ))}
+          <div className="w-20 h-1.5 rounded-full bg-purple-100 overflow-hidden" role="progressbar"
+            aria-label="Capsule creation progress" aria-valuemin={1} aria-valuemax={TOTAL_STEPS} aria-valuenow={step}>
+            <motion.div className="h-full origin-left rounded-full bg-gradient-to-r from-pink-400 to-violet-500"
+              animate={{ scaleX: step / TOTAL_STEPS }}
+              transition={{ duration: shouldReduceMotion ? 0.08 : 0.18, ease: [0.25, 1, 0.5, 1] }} />
           </div>
 
           {step < TOTAL_STEPS ? (
@@ -1359,11 +1385,21 @@ const TimeCapsuleModal = ({ isOpen, closeModal, addCapsule }) => {
               Next <ChevronRight size={16} />
             </button>
           ) : (
-            <button type="button" onClick={handleSubmit} disabled={uploading}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-bold text-white shadow-md transition-all hover:scale-105 hover:shadow-lg disabled:opacity-60"
-              style={{ background:'linear-gradient(135deg,#ec4899,#8b5cf6)' }}>
-              <Sparkles size={15} /> {uploading ? 'Sealing…' : 'Seal Capsule ♡'}
-            </button>
+            <motion.button type="button" onClick={handleSubmit} disabled={uploading || saved}
+              whileTap={uploading || saved || shouldReduceMotion ? undefined : { scale: 0.97 }}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-bold text-white shadow-md transition-colors disabled:opacity-70"
+              style={{ background: saved ? 'linear-gradient(135deg,#10b981,#34a373)' : 'linear-gradient(135deg,#ec4899,#8b5cf6)' }}>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span key={saved ? 'saved' : uploading ? 'sealing' : 'ready'}
+                  className="inline-flex items-center gap-2"
+                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 3 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -3 }}
+                  transition={{ duration: shouldReduceMotion ? 0.06 : 0.12 }}>
+                  {saved ? <><Check size={15} /> Capsule sealed</> : uploading ? <><Sparkles size={15} /> Sealing…</> : <><Sparkles size={15} /> Seal Capsule ♡</>}
+                </motion.span>
+              </AnimatePresence>
+            </motion.button>
           )}
         </div>
       </motion.div>

@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import MobileBottomNav from "../components/MobileBottomNav";
 import Navbar_Main from "../components/Navbar_main";
-import { AnimatePresence, motion as Motion } from "framer-motion";
+import { AnimatePresence, motion as Motion, useReducedMotion } from "framer-motion";
 import FloatingActions from "../components/FloatingBtn";
 import { useLocation } from "react-router-dom";
 import DashboardMiniCarousel from "../components/DashboardCaraousel";
@@ -25,6 +25,9 @@ import OnThisDay from '../components/OnThisDay';
 import StreakCard from '../components/StreakCard';
 import GroupDiary from '../components/GroupDiary';
 import api from "../utils/auth";
+
+const dashboardReveal = { duration: 0.34, ease: [0.22, 1, 0.36, 1] };
+const revealOnce = { once: true, amount: 0.12 };
 
 // â”€â”€ Prompts pool â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const PROMPTS = [
@@ -79,6 +82,7 @@ const PromptCard = ({ prompt, onSave, onNext }) => {
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const ta = useRef(null);
+  const shouldReduceMotion = useReducedMotion();
   const Icon = prompt.icon;
 
   const handleSave = async () => {
@@ -128,11 +132,21 @@ const PromptCard = ({ prompt, onSave, onNext }) => {
       {/* Actions */}
       <div className="px-5 pb-4 flex items-center justify-between">
         <p className="text-xs text-purple-300 font-medium">{text.length > 0 ? `${text.length} chars` : 'Start typing…'}</p>
-        <button onClick={handleSave} disabled={!text.trim() || saving || saved}
-          className={`flex items-center gap-2 px-4 py-2 rounded-2xl text-sm font-bold text-white shadow transition-all hover:scale-105 disabled:opacity-50 ${saved ? 'bg-emerald-500' : ''}`}
+        <Motion.button onClick={handleSave} disabled={!text.trim() || saving || saved}
+          whileTap={!text.trim() || saving || saved || shouldReduceMotion ? undefined : { scale: 0.97 }}
+          className={`flex items-center gap-2 px-4 py-2 rounded-2xl text-sm font-bold text-white shadow transition-colors disabled:opacity-50 ${saved ? 'bg-emerald-500' : ''}`}
           style={!saved ? { background: 'linear-gradient(135deg,#ec4899,#8b5cf6)' } : {}}>
-          {saved ? <><Check size={14}/> Saved!</> : saving ? 'Saving…' : <><Send size={13}/> Save to Diary</>}
-        </button>
+          <AnimatePresence mode="wait" initial={false}>
+            <Motion.span key={saved ? 'saved' : saving ? 'saving' : 'ready'}
+              className="inline-flex items-center gap-2"
+              initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 3 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -3 }}
+              transition={{ duration: shouldReduceMotion ? 0.06 : 0.12 }}>
+              {saved ? <><Check size={14}/> Saved to diary</> : saving ? 'Saving…' : <><Send size={13}/> Save to Diary</>}
+            </Motion.span>
+          </AnimatePresence>
+        </Motion.button>
       </div>
     </Motion.div>
   );
@@ -237,8 +251,6 @@ const Dashboard = () => {
 
   const handleMemorySave = () => {
     setMemoryTrigger(t => t + 1);
-    setSelectedMemory(null);
-    setSelectedMemoryType(null);
   };
 
   const handleMemoryDelete = () => {
@@ -357,7 +369,8 @@ const Dashboard = () => {
             <PromptCard prompt={prompt} onSave={handlePromptSave} onNext={nextPrompt} />
 
             {/* CAPSULE CAROUSEL */}
-            <div className="bg-white/85 backdrop-blur rounded-3xl border-2 border-pink-100 shadow-md p-5">
+            <Motion.div initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={revealOnce} transition={dashboardReveal}
+              className="bg-white/85 backdrop-blur rounded-3xl border-2 border-pink-100 shadow-md p-5 transition-shadow duration-200 hover:shadow-lg">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <Package size={18} className="text-pink-500" />
@@ -381,23 +394,25 @@ const Dashboard = () => {
               ) : (
                 <DashboardMiniCarousel onCapsuleClick={(id) => { setViewCapsuleId(id); setShowViewModal(true); }} />
               )}
-            </div>
+            </Motion.div>
 
             {/* CALENDAR */}
-            <div className="bg-white/85 backdrop-blur rounded-3xl border-2 border-blue-100 shadow-md overflow-hidden">
+            <Motion.div initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={revealOnce} transition={{ ...dashboardReveal, delay: 0.04 }}
+              className="bg-white/85 backdrop-blur rounded-3xl border-2 border-blue-100 shadow-md overflow-hidden transition-shadow duration-200 hover:shadow-lg">
               <MemoryCalendar />
-            </div>
+            </Motion.div>
           </div>
 
           {/* â”€â”€ RIGHT SIDEBAR (1/3) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
           <div className="space-y-4">
 
             {/* MOOD TRACKER */}
-            <div className="bg-white/85 backdrop-blur rounded-3xl border-2 border-pink-100 shadow-md p-5">
+            <Motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={revealOnce} transition={dashboardReveal}
+              className="bg-white/85 backdrop-blur rounded-3xl border-2 border-pink-100 shadow-md p-5 transition-shadow duration-200 hover:shadow-lg">
               {user ? <MoodTracker user={user} /> : (
                 <div className="h-32 flex items-center justify-center text-purple-300 text-sm">Loading…</div>
               )}
-            </div>
+            </Motion.div>
 
             {/* STREAK CARD */}
             {streak !== null && <StreakCard streak={streak} />}
@@ -411,12 +426,14 @@ const Dashboard = () => {
             </div>
 
             {/* MONTHLY RECAP */}
-            <div className="bg-white/85 backdrop-blur rounded-3xl border-2 border-purple-100 shadow-md overflow-hidden">
+            <Motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={revealOnce} transition={{ ...dashboardReveal, delay: 0.05 }}
+              className="bg-white/85 backdrop-blur rounded-3xl border-2 border-purple-100 shadow-md overflow-hidden transition-shadow duration-200 hover:shadow-lg">
               <MonthlyRecap />
-            </div>
+            </Motion.div>
 
             {/* TIP OF THE DAY */}
-            <div className="rounded-3xl border-2 border-amber-100 shadow-md p-5 relative overflow-hidden"
+            <Motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={revealOnce} transition={{ ...dashboardReveal, delay: 0.08 }}
+              className="rounded-3xl border-2 border-amber-100 shadow-md p-5 relative overflow-hidden transition-shadow duration-200 hover:shadow-lg"
               style={{ background: 'linear-gradient(135deg,#fffbeb,#fdf0ff)' }}>
               <div className="absolute -top-3 -right-3 opacity-10 select-none rotate-12">
                 <Lightbulb size={48} className="text-amber-500" />
@@ -426,10 +443,11 @@ const Dashboard = () => {
                 <h4 className="font-black text-amber-700 text-xs uppercase tracking-wider">Tip of the day</h4>
               </div>
               <p className="text-xs text-amber-800 leading-relaxed font-medium">{TIPS[tipIdx]}</p>
-            </div>
+            </Motion.div>
 
             {/* RECENT MEMORIES STRIP */}
-            <div className="bg-white/85 backdrop-blur rounded-3xl border-2 border-teal-100 shadow-md p-5">
+            <Motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={revealOnce} transition={{ ...dashboardReveal, delay: 0.1 }}
+              className="bg-white/85 backdrop-blur rounded-3xl border-2 border-teal-100 shadow-md p-5 transition-shadow duration-200 hover:shadow-lg">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <ImageIcon size={16} className="text-teal-500" />
@@ -440,7 +458,7 @@ const Dashboard = () => {
                 </a>
               </div>
               <RecentMemories newEntryTrigger={memoryTrigger} compact onMemoryClick={handleMemoryClick} />
-            </div>
+            </Motion.div>
 
           </div>
         </div>
@@ -454,7 +472,7 @@ const Dashboard = () => {
       <AnimatePresence>
         {showCapsuleForm && (
           <TimeCapsuleModal isOpen={showCapsuleForm} closeModal={() => setShowCapsuleForm(false)}
-            addCapsule={() => { fetchCapsules(); setShowCapsuleForm(false); }} />
+            addCapsule={() => { fetchCapsules(); }} />
         )}
       </AnimatePresence>
 

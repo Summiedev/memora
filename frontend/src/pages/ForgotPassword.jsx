@@ -18,9 +18,7 @@ const ForgotPassword = () => {
     try {
       const res = await api.post("/auth/requestPasswordReset", { email: formData.email });
       setMessage(res.data.message);
-       setTimeout(() => {
-        navigate("/reset-confirmation"); 
-      }, 1500);
+      navigate("/reset-confirmation");
     } catch (err) {
       console.error(err);
       setMessage(err.response?.data?.message || "Something went wrong");

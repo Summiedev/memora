@@ -3,13 +3,16 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import api from '../utils/auth';
 import { X, Pencil, Check, Image, FileText, Trash2, Plus } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import MoodFace from './MoodFace';
 
 export default function MemoryModal({ memory, type, onClose, onSave, onDelete }) {
   const isPhoto = type === "photo";
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [activePhoto, setActivePhoto] = useState(0);
+  const shouldReduceMotion = useReducedMotion();
 
   // form fields
   const [title, setTitle]       = useState("");
@@ -18,13 +21,9 @@ export default function MemoryModal({ memory, type, onClose, onSave, onDelete })
   const [entryText, setEntryText] = useState("");
   const [emotionTag, setEmotionTag] = useState("");
 
-  const EMOTION_EMOJI = {
-    happy:'😊', peaceful:'😌', anxious:'🥺', sad:'😔',
-    angry:'😤', grateful:'🥰', excited:'🤩',
-  };
-
   useEffect(() => {
     setIsEditing(false);
+    setSaved(false);
     setActivePhoto(0);
     setTitle(memory.title || "");
     if (isPhoto) {
@@ -37,17 +36,20 @@ export default function MemoryModal({ memory, type, onClose, onSave, onDelete })
   }, [memory, isPhoto]);
 
   const handleFileChange = e => {
+    setSaved(false);
     const newOnes = Array.from(e.target.files).map(f => ({ file: f, isNew: true, url: URL.createObjectURL(f) }));
     setPhotos(p => [...p, ...newOnes]);
   };
 
   const removePhoto = (idx) => {
+    setSaved(false);
     setPhotos(p => p.filter((_, i) => i !== idx));
     if (activePhoto >= idx && activePhoto > 0) setActivePhoto(activePhoto - 1);
   };
 
   const handleSave = async () => {
     setSaving(true);
+    setSaved(false);
     try {
       let finalPhotos = photos.filter(p => !p.isNew).map(p => p.url);
 
@@ -81,6 +83,7 @@ export default function MemoryModal({ memory, type, onClose, onSave, onDelete })
         `/${isPhoto ? "photo-memories" : "diary-entries"}/${memory._id}`,
         payload
       );
+      setSaved(true);
       onSave(data.data);
     } catch (err) {
       alert(err.response?.data?.message || "Failed to save changes");
@@ -108,15 +111,16 @@ export default function MemoryModal({ memory, type, onClose, onSave, onDelete })
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
+        transition={{ duration: shouldReduceMotion ? 0.08 : 0.16 }}
         className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
         style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}
         onClick={e => e.target === e.currentTarget && onClose()}
       >
         <motion.div
-          initial={{ y: 60, opacity: 0 }}
+          initial={shouldReduceMotion ? { opacity: 0 } : { y: 60, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 60, opacity: 0 }}
-          transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+          exit={shouldReduceMotion ? { opacity: 0 } : { y: 40, opacity: 0 }}
+          transition={shouldReduceMotion ? { duration: 0.08 } : { type: 'spring', stiffness: 300, damping: 30 }}
           className="bg-white w-full sm:rounded-3xl sm:max-w-xl shadow-2xl overflow-hidden flex flex-col"
           style={{ maxHeight: '95vh', borderRadius: '24px 24px 0 0' }}
           onClick={e => e.stopPropagation()}
@@ -143,7 +147,7 @@ export default function MemoryModal({ memory, type, onClose, onSave, onDelete })
             <div className="flex items-center gap-2">
               {!isEditing && (
                 <>
-                  <button onClick={() => setIsEditing(true)}
+                  <button onClick={() => { setSaved(false); setIsEditing(true); }}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-50 text-violet-600 text-xs font-bold hover:bg-violet-100 transition-colors">
                     <Pencil size={11} /> Edit
                   </button>
@@ -174,8 +178,14 @@ export default function MemoryModal({ memory, type, onClose, onSave, onDelete })
                       <div>
                         {/* Main photo */}
                         <div className="rounded-2xl overflow-hidden bg-gray-100 mb-2" style={{ height: '200px' }}>
-                          <img src={displayPhotos[activePhoto]} alt=""
-                            className="w-full h-full object-cover" />
+                          <AnimatePresence mode="wait" initial={false}>
+                            <motion.img key={displayPhotos[activePhoto]} src={displayPhotos[activePhoto]} alt=""
+                              initial={{ opacity: shouldReduceMotion ? 0 : 0.7 }}
+                              animate={{ opacity: 1 }}
+                              exit={{ opacity: shouldReduceMotion ? 0 : 0.7 }}
+                              transition={{ duration: shouldReduceMotion ? 0.06 : 0.16 }}
+                              className="w-full h-full object-cover" />
+                          </AnimatePresence>
                         </div>
                         {/* Thumbnails */}
                         {displayPhotos.length > 1 && (
@@ -198,7 +208,7 @@ export default function MemoryModal({ memory, type, onClose, onSave, onDelete })
                   <>
                     {memory.emotionTag && (
                       <div className="flex items-center gap-2">
-                        <span className="text-xl">{EMOTION_EMOJI[memory.emotionTag] || '💭'}</span>
+                        <MoodFace mood={memory.emotionTag} size={22} />
                         <span className="text-xs font-semibold text-violet-500 capitalize">{memory.emotionTag}</span>
                       </div>
                     )}
@@ -215,7 +225,7 @@ export default function MemoryModal({ memory, type, onClose, onSave, onDelete })
               <div className="p-5 space-y-4">
                 <div>
                   <label className="text-xs font-black text-gray-400 uppercase tracking-wide block mb-1.5">Title</label>
-                  <input value={title} onChange={e => setTitle(e.target.value)}
+                  <input value={title} onChange={e => { setSaved(false); setTitle(e.target.value); }}
                     className="w-full px-4 py-3 border-2 border-violet-100 rounded-2xl text-sm font-semibold text-gray-800 outline-none focus:border-violet-300 transition-colors"
                     placeholder="Title…" />
                 </div>
@@ -224,7 +234,7 @@ export default function MemoryModal({ memory, type, onClose, onSave, onDelete })
                   <>
                     <div>
                       <label className="text-xs font-black text-gray-400 uppercase tracking-wide block mb-1.5">Caption</label>
-                      <textarea value={caption} onChange={e => setCaption(e.target.value)}
+                      <textarea value={caption} onChange={e => { setSaved(false); setCaption(e.target.value); }}
                         rows={3} className="w-full px-4 py-3 border-2 border-pink-100 rounded-2xl text-sm text-gray-700 outline-none focus:border-pink-300 resize-none transition-colors"
                         placeholder="Add a caption…" />
                     </div>
@@ -259,7 +269,7 @@ export default function MemoryModal({ memory, type, onClose, onSave, onDelete })
                       <label className="text-xs font-black text-gray-400 uppercase tracking-wide block mb-2">Mood</label>
                       <div className="flex flex-wrap gap-2">
                         {Object.entries(EMOTION_EMOJI).map(([tag, emoji]) => (
-                          <button key={tag} onClick={() => setEmotionTag(emotionTag === tag ? "" : tag)}
+                          <button key={tag} aria-pressed={emotionTag === tag} onClick={() => { setSaved(false); setEmotionTag(emotionTag === tag ? "" : tag); }}
                             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition-all ${emotionTag === tag ? 'border-violet-400 bg-violet-50 text-violet-700' : 'border-gray-100 text-gray-500 hover:bg-gray-50'}`}>
                             {emoji} {tag}
                           </button>
@@ -269,7 +279,7 @@ export default function MemoryModal({ memory, type, onClose, onSave, onDelete })
 
                     <div>
                       <label className="text-xs font-black text-gray-400 uppercase tracking-wide block mb-1.5">Entry</label>
-                      <textarea value={entryText} onChange={e => setEntryText(e.target.value)}
+                      <textarea value={entryText} onChange={e => { setSaved(false); setEntryText(e.target.value); }}
                         rows={8} className="w-full px-4 py-3 border-2 border-violet-100 rounded-2xl text-sm text-gray-800 outline-none focus:border-violet-300 resize-none transition-colors dancing-script"
                         style={{ fontSize: '1rem' }}
                         placeholder="Write your memory…" />
@@ -287,17 +297,27 @@ export default function MemoryModal({ memory, type, onClose, onSave, onDelete })
                 className="flex-1 py-3 rounded-2xl text-sm font-bold bg-gray-100 hover:bg-gray-200 text-gray-600 transition-colors">
                 Cancel
               </button>
-              <button onClick={handleSave} disabled={saving}
-                className="flex-1 py-3 rounded-2xl text-sm font-bold text-white transition-all hover:scale-105 active:scale-95 disabled:opacity-60 flex items-center justify-center gap-2"
+              <motion.button onClick={handleSave} disabled={saving || saved}
+                whileTap={saving || saved || shouldReduceMotion ? undefined : { scale: 0.97 }}
+                className="flex-1 py-3 rounded-2xl text-sm font-bold text-white transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
                 style={{ background: isPhoto
-                  ? 'linear-gradient(135deg,#ec4899,#f97316)'
-                  : 'linear-gradient(135deg,#8b5cf6,#3b82f6)' }}>
-                {saving ? (
+                  ? saved ? 'linear-gradient(135deg,#059669,#34a373)' : 'linear-gradient(135deg,#ec4899,#f97316)'
+                  : saved ? 'linear-gradient(135deg,#059669,#34a373)' : 'linear-gradient(135deg,#8b5cf6,#3b82f6)' }}>
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span key={saved ? 'saved' : saving ? 'saving' : 'ready'}
+                    className="inline-flex items-center justify-center gap-2"
+                    initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 3 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -3 }}
+                    transition={{ duration: shouldReduceMotion ? 0.06 : 0.12 }}>
+                {saved ? <><Check size={14} /> Changes saved</> : saving ? (
                   <><div className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin" /> Saving…</>
                 ) : (
                   <><Check size={14} /> Save Changes</>
                 )}
-              </button>
+                  </motion.span>
+                </AnimatePresence>
+              </motion.button>
             </div>
           )}
         </motion.div>

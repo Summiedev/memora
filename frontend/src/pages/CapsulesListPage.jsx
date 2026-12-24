@@ -8,8 +8,9 @@ import FloatingActions from "../components/FloatingBtn";
 import TimeCapsuleModal from "../components/CreateCapsuleForm";
 import { motion, AnimatePresence } from "framer-motion";
 import ViewCapsuleModal from "../components/ViewCapsuleModal";
-import { Search, SlidersHorizontal, Package, X, Share2, Copy, Check } from "lucide-react";
+import { Search, SlidersHorizontal, Package, X, Share2, Copy, Check, Pencil, Mail, Settings2, Trash2 } from "lucide-react";
 import MobileBottomNav from "../components/MobileBottomNav";
+import KeepsakeIllustration from "../components/KeepsakeIllustration";
 
 // ── Edit Capsule Modal ───────────────────────────────────────────────────────
 function EditCapsuleModal({ capsule, onClose, onSaved }) {
@@ -48,7 +49,7 @@ function EditCapsuleModal({ capsule, onClose, onSaved }) {
         <div className="h-1.5" style={{ background:'linear-gradient(90deg,#f9a8d4,#c4b5fd,#93c5fd)' }} />
         <div className="p-6">
           <div className="flex items-center justify-between mb-5">
-            <h2 className="chewy text-xl text-purple-700">Edit Capsule ✏️</h2>
+            <h2 className="chewy text-xl text-purple-700 inline-flex items-center gap-2"><Pencil size={18} /> Edit Capsule</h2>
             <button onClick={onClose} className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-gray-200 font-bold text-lg">×</button>
           </div>
 
@@ -115,7 +116,7 @@ function ShareCapsuleModal({ capsule, onClose }) {
     setSharing(true);
     try {
       await api.post(`/capsules/${capsule._id}/share`, { friendIds: selected });
-      alert("Shared successfully! 🎉");
+      alert("Shared successfully!");
       onClose();
     } catch {
       alert("Failed to share capsule");
@@ -141,7 +142,7 @@ function ShareCapsuleModal({ capsule, onClose }) {
         <div className="h-1.5" style={{ background:'linear-gradient(90deg,#f9a8d4,#c4b5fd,#93c5fd)' }} />
         <div className="p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="chewy text-xl text-purple-700">Share Capsule 💌</h2>
+            <h2 className="chewy text-xl text-purple-700 inline-flex items-center gap-2"><Mail size={18} /> Share Capsule</h2>
             <button onClick={onClose} className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 font-bold text-lg">×</button>
           </div>
 
@@ -200,7 +201,7 @@ function ManageCapsuleModal({ capsule, onClose, onDelete, onEdit }) {
         <div className="p-6">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="chewy text-xl text-purple-700">Manage Capsule ⚙️</h2>
+              <h2 className="chewy text-xl text-purple-700 inline-flex items-center gap-2"><Settings2 size={18} /> Manage Capsule</h2>
               <p className="text-xs text-gray-400 truncate mt-0.5">{capsule.title}</p>
             </div>
             <button onClick={onClose} className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 font-bold text-lg">×</button>
@@ -209,11 +210,11 @@ function ManageCapsuleModal({ capsule, onClose, onDelete, onEdit }) {
           <div className="space-y-2">
             <button onClick={() => { onEdit(); onClose(); }}
               className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold text-sm transition-colors text-left">
-              <span className="text-xl">✏️</span> Edit Capsule
+              <Pencil size={18} /> Edit Capsule
             </button>
             <button onClick={() => { /* onShare handled outside */ onClose(); }}
               className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-purple-50 hover:bg-purple-100 text-purple-700 font-semibold text-sm transition-colors text-left">
-              <span className="text-xl">💌</span> Share Capsule
+              <Mail size={18} /> Share Capsule
             </button>
             <button
               onClick={() => {
@@ -223,7 +224,7 @@ function ManageCapsuleModal({ capsule, onClose, onDelete, onEdit }) {
                 }
               }}
               className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-sm transition-colors text-left">
-              <span className="text-xl">🗑️</span> Delete Capsule
+              <Trash2 size={18} /> Delete Capsule
             </button>
           </div>
         </div>
@@ -302,8 +303,8 @@ const CapsuleListPage = () => {
             <div className="max-w-7xl mx-auto">
               <div className="flex flex-col gap-4">
                 <div>
-                  <h1 className="chewy text-3xl sm:text-4xl text-white drop-shadow mb-1">✦ My Time Capsules</h1>
-                  <p className="text-pink-100 text-sm font-medium">Every memory sealed with love 💌</p>
+                  <h1 className="chewy text-3xl sm:text-4xl text-white drop-shadow mb-1 inline-flex items-center gap-2"><Package size={28} aria-hidden="true" /> My Time Capsules</h1>
+                  <p className="text-pink-100 text-sm font-medium">Every memory sealed with love</p>
                 </div>
                 {/* Search + Sort */}
                 <div className="flex gap-2">
@@ -352,16 +353,16 @@ const CapsuleListPage = () => {
             </div>
           ) : filteredCapsules.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-24 text-center">
-              <div className="text-6xl mb-4">📭</div>
+              <KeepsakeIllustration kind="capsule" />
               <p className="text-xl font-bold text-purple-600 mb-2">No capsules found</p>
               <p className="text-sm text-purple-400">
-                {searchQuery ? "Try a different search term!" : "Create your first capsule to get started ✨"}
+                {searchQuery ? "Try a different search term!" : "Create your first capsule to get started."}
               </p>
               {!searchQuery && (
                 <button onClick={() => setShowForm(true)}
                   className="mt-4 px-6 py-2.5 rounded-2xl text-white text-sm font-bold shadow-md hover:scale-105 transition-transform"
                   style={{ background:'linear-gradient(135deg,#ec4899,#8b5cf6)' }}>
-                  Create Capsule ✦
+                  Create Capsule
                 </button>
               )}
             </div>

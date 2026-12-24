@@ -1,16 +1,13 @@
-import React, { useRef, useState } from "react";
+﻿import React, { useRef, useState } from "react";
 import api from '../utils/auth';
 import { Pencil, Trash2, Share2, Mic, Play, Pause, Lock, Flame, Eye } from "lucide-react";
+import MoodFace from "./MoodFace";
 
 export default function DiaryCard({ entry, onView, onDelete, onShare = () => {} }) {
   const { _id, title, content, createdAt, isSecret, voiceNote, emotionTag, burnAfterReading } = entry;
   const [playing, setPlaying] = useState(false);
   const audioRef = useRef(null);
 
-  const EMOTION_EMOJI = {
-    happy:'😊', peaceful:'😌', anxious:'🥺', sad:'😔',
-    angry:'😤', grateful:'🥰', excited:'🤩',
-  };
 
   const handleDelete = async (e) => {
     e.stopPropagation();
@@ -34,7 +31,7 @@ export default function DiaryCard({ entry, onView, onDelete, onShare = () => {} 
   return (
     <div
       onClick={onView}
-      className="bg-gradient-to-br from-blue-50 to-purple-50 border border-blue-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-200 relative cursor-pointer active:scale-[0.99]"
+      className="group bg-gradient-to-br from-blue-50 to-purple-50 border border-blue-200 rounded-2xl p-5 shadow-sm hover:-translate-y-0.5 hover:shadow-lg focus-within:border-pink-200 transition-all duration-200 motion-reduce:transition-none motion-reduce:transform-none relative cursor-pointer active:scale-[0.99]"
     >
       {/* Badges row */}
       <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap max-w-[60%]">
@@ -45,13 +42,11 @@ export default function DiaryCard({ entry, onView, onDelete, onShare = () => {} 
         )}
         {burnAfterReading && (
           <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-100 text-red-500 text-[10px] font-black border border-red-200">
-            🔥 Burn
+            <><Flame size={10} aria-hidden="true" /> Burn</>
           </span>
         )}
         {emotionTag && (
-          <span className="px-2 py-0.5 rounded-full bg-white/80 text-[11px] border border-blue-100">
-            {EMOTION_EMOJI[emotionTag] || '💭'}
-          </span>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/80 text-[11px] border border-blue-100"><MoodFace mood={emotionTag} size={18} /><span className="capitalize">{emotionTag}</span></span>
         )}
       </div>
 
@@ -86,7 +81,7 @@ export default function DiaryCard({ entry, onView, onDelete, onShare = () => {} 
       {/* Content */}
       <div className="mt-7">
         <h3 className="quicksand text-base font-bold text-blue-700 mb-1 pr-2 line-clamp-2">
-          ✧ {title}
+          {title}
         </h3>
         <p className="text-blue-400 text-[10px] italic mb-3">
           {new Date(createdAt).toLocaleDateString('en-US', { year:'numeric', month:'short', day:'numeric' })}

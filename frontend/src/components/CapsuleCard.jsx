@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
-import { Share2, Trash, Pencil, Eye, Settings } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Share2, Trash, Pencil, Eye, Settings, Unlock, Lock, Clock3 } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 const tagColors = [
   "bg-blue-100 text-blue-700",
@@ -20,13 +21,29 @@ const cardGradients = [
 const useCountdown = (targetDate) => {
   const [display, setDisplay] = useState("");
   const [unlocked, setUnlocked] = useState(false);
+  const [justUnlocked, setJustUnlocked] = useState(false);
+  const wasLocked = useRef(false);
+  const unlockTimer = useRef(null);
 
   useEffect(() => {
     if (!targetDate) { setUnlocked(true); return; }
+    let id;
     const tick = () => {
       const diff = new Date(targetDate).getTime() - Date.now();
-      if (diff <= 0) { setUnlocked(true); setDisplay(""); return; }
+      if (diff <= 0) {
+        if (id) clearInterval(id);
+        if (wasLocked.current) {
+          setJustUnlocked(true);
+          unlockTimer.current = setTimeout(() => setJustUnlocked(false), 650);
+        }
+        wasLocked.current = false;
+        setUnlocked(true);
+        setDisplay("");
+        return;
+      }
+      wasLocked.current = true;
       setUnlocked(false);
+      setJustUnlocked(false);
       const d = Math.floor(diff / 86400000);
       const h = Math.floor((diff % 86400000) / 3600000);
       const m = Math.floor((diff % 3600000) / 60000);
@@ -36,11 +53,14 @@ const useCountdown = (targetDate) => {
       else              setDisplay(`${m}m ${s}s`);
     };
     tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
+    if (new Date(targetDate).getTime() > Date.now()) id = setInterval(tick, 1000);
+    return () => {
+      clearInterval(id);
+      clearTimeout(unlockTimer.current);
+    };
   }, [targetDate]);
 
-  return { display, unlocked };
+  return { display, unlocked, justUnlocked };
 };
 
 const CapsuleCard = ({
@@ -57,7 +77,8 @@ const CapsuleCard = ({
   onEdit,
   capsuleId,
 }) => {
-  const { display: timeLeft, unlocked: isUnlocked } = useCountdown(unlockTime);
+  const { display: timeLeft, unlocked: isUnlocked, justUnlocked } = useCountdown(unlockTime);
+  const shouldReduceMotion = useReducedMotion();
 
   const [gradientClass] = useState(
     () => cardGradients[Math.floor(Math.random() * cardGradients.length)]
@@ -97,27 +118,60 @@ const CapsuleCard = ({
   };
 
   return (
-    <div className="group relative w-full max-w-[300px] rounded-3xl overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-white border border-blue-100 font-quicksand">
+    <div className="group relative w-full max-w-[300px] rounded-3xl overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-200 motion-safe:transition-transform motion-safe:duration-200 motion-safe:hover:-translate-y-1 bg-white border border-blue-100 font-quicksand">
 
       {/* Cover image / gradient header */}
       <div className={`relative h-36 overflow-hidden bg-gradient-to-br ${gradientClass}`}>
         {image && (
-          <img
-            src={image}
-            alt={title}
-            className={`w-full h-full object-cover transition-all duration-500 group-hover:scale-105 ${!isUnlocked ? "blur-sm brightness-75" : ""}`}
-          />
+          <>
+            <motion.img
+              src={image}
+              alt={title}
+              className="absolute inset-0 h-full w-full object-cover"
+            animate={{ opacity: isUnlocked ? 1 : 0, scale: isUnlocked && !shouldReduceMotion ? 1.015 : 1 }}
+              transition={{ duration: shouldReduceMotion ? 0.06 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+            />
+            <AnimatePresence>
+              {!isUnlocked && <motion.img
+                key="sealed-cover"
+                src={image}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full object-cover blur-sm brightness-75"
+                initial={false}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0, transition: { duration: shouldReduceMotion ? 0.01 : 0.22 } }}
+              />}
+            </AnimatePresence>
+          </>
         )}
 
         {/* Lock overlay */}
         {!isUnlocked && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1">
-            <span className="text-3xl drop-shadow">🔒</span>
+            <Lock size={30} strokeWidth={1.8} className="text-white drop-shadow" aria-hidden="true" />
             <span className="text-white text-xs font-bold drop-shadow-md bg-black/30 px-2 py-0.5 rounded-full">
               {timeLeft}
             </span>
           </div>
         )}
+
+        <AnimatePresence>
+          {justUnlocked && (
+            <motion.div
+              aria-hidden="true"
+              className="absolute inset-0 z-10 flex items-center justify-center"
+              initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94, rotate: -5 }}
+              animate={{ opacity: 1, scale: 1, rotate: 0 }}
+              exit={{ opacity: 0 }}
+              transition={shouldReduceMotion ? { duration: 0.06 } : { type: 'spring', stiffness: 360, damping: 26 }}
+            >
+              <span className="inline-flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/80 bg-white/90 text-emerald-600 shadow-lg">
+                <Unlock size={20} />
+              </span>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Unlocked glow */}
         {isUnlocked && (
@@ -132,27 +186,30 @@ const CapsuleCard = ({
         )}
 
         {/* Action buttons — always visible on mobile, hover on desktop */}
-        <div className="absolute top-2 right-2 flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200">
+        <div className="absolute top-2 right-2 flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity duration-200">
           <button
             onClick={handleEdit}
-            className="w-7 h-7 bg-white/90 hover:bg-white rounded-full flex items-center justify-center shadow transition-colors active:scale-95"
+            aria-label="Edit capsule"
+            className="w-9 h-9 bg-white/90 hover:bg-white rounded-full flex items-center justify-center shadow transition-colors active:scale-95"
             title="Edit"
           >
-            <Pencil size={12} className="text-blue-700" />
+            <Pencil size={14} className="text-blue-700" />
           </button>
           <button
             onClick={handleShare}
-            className="w-7 h-7 bg-white/90 hover:bg-white rounded-full flex items-center justify-center shadow transition-colors active:scale-95"
+            aria-label="Share capsule"
+            className="w-9 h-9 bg-white/90 hover:bg-white rounded-full flex items-center justify-center shadow transition-colors active:scale-95"
             title="Share"
           >
-            <Share2 size={12} className="text-blue-700" />
+            <Share2 size={14} className="text-blue-700" />
           </button>
           <button
             onClick={handleDelete}
-            className="w-7 h-7 bg-white/90 hover:bg-red-100 rounded-full flex items-center justify-center shadow transition-colors active:scale-95"
+            aria-label="Delete capsule"
+            className="w-9 h-9 bg-white/90 hover:bg-red-100 rounded-full flex items-center justify-center shadow transition-colors active:scale-95"
             title="Delete"
           >
-            <Trash size={12} className="text-rose-500" />
+            <Trash size={14} className="text-rose-500" />
           </button>
         </div>
 
@@ -160,11 +217,11 @@ const CapsuleCard = ({
         <div className="absolute bottom-2 left-2">
           {isUnlocked ? (
             <span className="bg-emerald-500/90 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow">
-              🔓 Unlocked
+              <><Unlock size={11} aria-hidden="true" /> Unlocked</>
             </span>
           ) : (
             <span className="bg-rose-500/90 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow">
-              🔒 Sealed
+              <><Lock size={11} aria-hidden="true" /> Sealed</>
             </span>
           )}
         </div>
@@ -198,7 +255,7 @@ const CapsuleCard = ({
         {/* Countdown (only when locked) */}
         {!isUnlocked && timeLeft && (
           <p className="text-xs text-rose-500 font-semibold mb-3 flex items-center gap-1">
-            ⏳ <span>Opens in {timeLeft}</span>
+            <><Clock3 size={13} aria-hidden="true" /> <span>Opens in {timeLeft}</span></>
           </p>
         )}
 
