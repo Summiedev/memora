@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { Link } from "react-router-dom";
 import axios from "axios";
 import api from '../utils/auth';
 import Navbar_Main from "../components/Navbar_main";
@@ -10,7 +11,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import ViewCapsuleModal from "../components/ViewCapsuleModal";
 import { Search, SlidersHorizontal, Package, X, Share2, Copy, Check, Pencil, Mail, Settings2, Trash2 } from "lucide-react";
 import MobileBottomNav from "../components/MobileBottomNav";
-import KeepsakeIllustration from "../components/KeepsakeIllustration";
+import EmptyState from "../components/EmptyState";
 
 // ── Edit Capsule Modal ───────────────────────────────────────────────────────
 function EditCapsuleModal({ capsule, onClose, onSaved }) {
@@ -158,7 +159,11 @@ function ShareCapsuleModal({ capsule, onClose }) {
           {loading ? (
             <div className="space-y-2">{[0,1,2].map(i => <div key={i} className="h-10 rounded-xl bg-gray-100 animate-pulse"/>)}</div>
           ) : friends.length === 0 ? (
-            <p className="text-sm text-gray-400 text-center py-4">No friends yet! Add some friends first.</p>
+            <div className="rounded-2xl border border-violet-100 bg-violet-50/70 px-4 py-4 text-center">
+              <p className="text-sm font-semibold text-violet-700">This capsule is ready to share.</p>
+              <p className="mt-1 text-xs text-slate-500">Find a friend first, then come back to send it their way.</p>
+              <Link to="/friends" className="mt-3 inline-flex min-h-10 items-center rounded-full bg-white px-4 text-xs font-bold text-violet-700 shadow-sm ring-1 ring-violet-100 hover:bg-violet-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500">Find friends</Link>
+            </div>
           ) : (
             <div className="space-y-2 max-h-48 overflow-y-auto">
               {friends.map(f => (
@@ -237,6 +242,7 @@ const CapsuleListPage = () => {
   const [showForm, setShowForm]           = useState(false);
   const [capsules, setCapsules]           = useState([]);
   const [loading, setLoading]             = useState(true);
+  const [loadError, setLoadError]         = useState(false);
   const [viewCapsuleId, setViewCapsuleId] = useState(null);
   const [showViewModal, setShowViewModal] = useState(false);
   const [searchQuery, setSearchQuery]     = useState("");
@@ -247,15 +253,17 @@ const CapsuleListPage = () => {
   const [managingCapsule,  setManagingCapsule]  = useState(null);
   const [sharingCapsule,   setSharingCapsule]   = useState(null);
 
-  const fetchCapsules = async () => {
+  const fetchCapsules = useCallback(async () => {
+    setLoading(true);
     try {
       const res = await api.get('/capsules/all-capsules');
       setCapsules(res.data.capsules || []);
-    } catch (e) { console.error(e); }
+      setLoadError(false);
+    } catch (e) { console.error(e); setLoadError(true); }
     finally { setLoading(false); }
-  };
+  }, []);
 
-  useEffect(() => { fetchCapsules(); }, []);
+  useEffect(() => { fetchCapsules(); }, [fetchCapsules]);
 
   const addCapsule    = c  => setCapsules(p => [c, ...p]);
   const removeCapsule = id => setCapsules(p => p.filter(c => c._id !== id));
@@ -351,21 +359,15 @@ const CapsuleListPage = () => {
               <Spinner />
               <p className="text-purple-400 text-sm animate-pulse">Loading your memories…</p>
             </div>
+          ) : loadError ? (
+            <EmptyState kind="error" title="Your capsule shelf is taking a moment" description="We couldn't open the shelf. Try again in a moment." action={{ label: 'Try again', onClick: fetchCapsules }} />
           ) : filteredCapsules.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-24 text-center">
-              <KeepsakeIllustration kind="capsule" />
-              <p className="text-xl font-bold text-purple-600 mb-2">No capsules found</p>
-              <p className="text-sm text-purple-400">
-                {searchQuery ? "Try a different search term!" : "Create your first capsule to get started."}
-              </p>
-              {!searchQuery && (
-                <button onClick={() => setShowForm(true)}
-                  className="mt-4 px-6 py-2.5 rounded-2xl text-white text-sm font-bold shadow-md hover:scale-105 transition-transform"
-                  style={{ background:'linear-gradient(135deg,#ec4899,#8b5cf6)' }}>
-                  Create Capsule
-                </button>
-              )}
-            </div>
+            <EmptyState
+              kind={searchQuery ? 'search' : 'capsule'}
+              title={searchQuery ? 'No capsule matched that note' : 'Your capsule shelf is open'}
+              description={searchQuery ? 'Try a shorter search or clear it to see your full shelf again.' : 'Seal a note, photo, or thought for a future day.'}
+              action={searchQuery ? { label: 'Clear search', onClick: () => setSearchQuery('') } : { label: 'Create a capsule', onClick: () => setShowForm(true) }}
+            />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-6">
               {filteredCapsules.map((capsule, idx) => (

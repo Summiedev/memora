@@ -11,6 +11,7 @@ import {
   ResponsiveContainer
 } from 'recharts';
 import MoodPromptModal from './MoodPromptModal';
+import { pulseTactileFeedback } from '../utils/tactileFeedback';
 
 export default function MoodTracker({ user }) {
   const [moodData, setMoodData]   = useState([]);
@@ -43,6 +44,7 @@ export default function MoodTracker({ user }) {
 
   const handleMoodSelect = async (mood) => {
     await api.post('/mood', { mood });
+    pulseTactileFeedback(10);
     setShowPrompt(false);
     setAnnouncement('Mood saved.');
 

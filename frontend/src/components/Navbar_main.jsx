@@ -7,7 +7,6 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import TimeCapsuleModal from "./CreateCapsuleForm";
-import ProfileSettingsPage from "../pages/Profile_Settings";
 import api from "../utils/auth";
 
 const NAV_LINKS = [
@@ -21,7 +20,6 @@ const Navbar_Main = () => {
   const shouldReduceMotion = useReducedMotion();
   const [showNotif,        setShowNotif]        = useState(false);
   const [showProfile,      setShowProfile]      = useState(false);
-  const [showSettingsPage, setShowSettingsPage] = useState(false);
   const [user,             setUser]             = useState(null);
   const [loadingUser,      setLoadingUser]      = useState(true);
   const [notifications,    setNotifications]    = useState([]);
@@ -150,6 +148,8 @@ const Navbar_Main = () => {
                 {/* Notifications */}
                 <div className="relative" ref={notifRefDesktop}>
                   <button
+                    aria-label="Notifications"
+                    aria-expanded={showNotif}
                     onClick={() => { setShowNotif((v) => !v); if (!showNotif) setUnreadCount(0); }}
                     className="relative p-2.5 rounded-xl text-gray-500 hover:bg-violet-50 hover:text-violet-600 transition-colors duration-150 hover:-translate-y-0.5 active:translate-y-0">
                     <Bell size={18} />
@@ -200,7 +200,7 @@ const Navbar_Main = () => {
 
                 {/* Profile dropdown */}
                 <div className="relative" ref={profileRefDesktop}>
-                  <button onClick={() => setShowProfile((v) => !v)}
+                  <button aria-label="Open account menu" aria-expanded={showProfile} onClick={() => setShowProfile((v) => !v)}
                     className="flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-violet-50 transition-all">
                     <div className="w-7 h-7 rounded-full bg-gradient-to-br from-violet-400 to-blue-400 flex items-center justify-center text-xs font-bold text-white shadow">
                       {user?.username?.[0]?.toUpperCase() || "U"}
@@ -220,10 +220,10 @@ const Navbar_Main = () => {
                           <p className="text-xs text-gray-400 truncate">{user?.email}</p>
                         </div>
                         <div className="p-1.5">
-                          <button onClick={() => { setShowSettingsPage(true); setShowProfile(false); }}
+                          <Link to="/profile" state={{ from: currentPath }} onClick={() => setShowProfile(false)}
                             className="flex items-center w-full gap-2.5 px-3 py-2 text-sm text-gray-600 hover:bg-violet-50 hover:text-violet-700 rounded-xl transition-colors quicksand">
                             <Settings size={14} /> Settings
-                          </button>
+                          </Link>
                           <button onClick={handleLogout}
                             className="flex items-center w-full gap-2.5 px-3 py-2 text-sm text-rose-500 hover:bg-rose-50 rounded-xl transition-colors quicksand">
                             <LogOut size={14} /> Logout
@@ -242,6 +242,8 @@ const Navbar_Main = () => {
                 {/* Notification bell */}
                 <div className="relative" ref={notifRefMobile}>
                   <button
+                    aria-label="Notifications"
+                    aria-expanded={showNotif}
                     onClick={() => { setShowNotif((v) => !v); if (!showNotif) setUnreadCount(0); }}
                     className="relative p-2 rounded-xl text-gray-500 hover:bg-violet-50 transition-all">
                     <Bell size={18} />
@@ -279,7 +281,7 @@ const Navbar_Main = () => {
                 </div>
                 {/* Profile avatar */}
                 <div className="relative" ref={profileRefMobile}>
-                  <button onClick={() => setShowProfile((v) => !v)}
+                  <button aria-label="Open account menu" aria-expanded={showProfile} onClick={() => setShowProfile((v) => !v)}
                     className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-400 to-blue-400 flex items-center justify-center text-xs font-bold text-white shadow">
                     {user?.username?.[0]?.toUpperCase() || "U"}
                   </button>
@@ -294,10 +296,10 @@ const Navbar_Main = () => {
                           <p className="text-xs text-gray-400 truncate">{user?.email}</p>
                         </div>
                         <div className="p-1.5">
-                          <button onClick={() => { setShowSettingsPage(true); setShowProfile(false); }}
+                          <Link to="/profile" state={{ from: currentPath }} onClick={() => setShowProfile(false)}
                             className="flex items-center w-full gap-2.5 px-3 py-2 text-sm text-gray-600 hover:bg-violet-50 rounded-xl quicksand">
                             <Settings size={14} /> Settings
-                          </button>
+                          </Link>
                           <button onClick={handleLogout}
                             className="flex items-center w-full gap-2.5 px-3 py-2 text-sm text-rose-500 hover:bg-rose-50 rounded-xl quicksand">
                             <LogOut size={14} /> Logout
@@ -315,14 +317,6 @@ const Navbar_Main = () => {
         {/* Mobile Menu — removed, using bottom nav instead */}
       </nav>
 
-      {/* Settings Modal */}
-      {showSettingsPage && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full h-[85%] max-w-7xl bg-white rounded-3xl shadow-2xl overflow-y-auto relative">
-            <ProfileSettingsPage onClose={() => setShowSettingsPage(false)} />
-          </div>
-        </div>
-      )}
     </>
   );
 };

@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import api from '../utils/auth';
 import CapsuleCard from '../components/CapsuleCard';
+import EmptyState from './EmptyState';
 
 export default function SharedWithMePage() {
   const [sharedCapsules, setSharedCapsules] = useState([]);
@@ -34,7 +35,7 @@ export default function SharedWithMePage() {
 
   if (loading) return <div>Loading…</div>;
   if (!sharedCapsules.length) {
-    return <div className="p-4">No capsules have been shared with you yet.</div>;
+    return <EmptyState compact kind="capsule" title="Your shared shelf is waiting" description="Capsules friends share with you will be kept here." />;
   }
 
   return (

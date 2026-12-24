@@ -11,6 +11,7 @@ import api, { SOCKET_URL } from "../utils/auth";
 import { useLocation } from "react-router-dom";
 import MobileBottomNav from "../components/MobileBottomNav";
 import PageMoth from "../components/PageMoth";
+import EmptyState from "../components/EmptyState";
 import { motion } from "framer-motion";
 
 // ── Socket singleton ──────────────────────────────────────────────────────────
@@ -72,12 +73,12 @@ const norm = (raw) => ({
 });
 
 // ── Avatar component ──────────────────────────────────────────────────────────
-function Avatar({ name, online, size = "md" }) {
+function Avatar({ name, online, size = "md", personal = false }) {
   const sz = size === "lg" ? "w-12 h-12 text-base" : size === "sm" ? "w-7 h-7 text-xs" : "w-10 h-10 text-sm";
   return (
     <div className="relative shrink-0">
       <div className={`${sz} rounded-full bg-gradient-to-br from-violet-400 to-indigo-500 flex items-center justify-center font-bold text-white shadow-sm`}>
-        {name?.[0]?.toUpperCase() ?? "?"}
+        {personal ? <BookOpen size={size === "sm" ? 13 : 18} aria-hidden="true" /> : (name?.[0]?.toUpperCase() ?? "?")}
       </div>
       {online && <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-400 border-2 border-white rounded-full" />}
     </div>
@@ -134,7 +135,10 @@ function CapsulePicker({ onSelect, onClose }) {
             <div className="w-5 h-5 border-2 border-violet-400 border-t-transparent rounded-full animate-spin" />
           </div>
         ) : filtered.length === 0 ? (
-          <p className="text-center text-xs text-gray-400 py-5">No capsules found</p>
+          <div className="py-5 text-center">
+            <p className="text-xs font-semibold text-violet-700">{search ? 'No capsule matches that search.' : 'No capsules to share yet.'}</p>
+            {search && <button type="button" onClick={() => setSearch('')} className="mt-2 min-h-9 rounded-full bg-violet-50 px-3 text-[11px] font-bold text-violet-600 hover:bg-violet-100">Clear search</button>}
+          </div>
         ) : (
           filtered.map((c) => {
             const locked   = c.lockUntilSend && new Date() < new Date(c.sendDate);
@@ -438,7 +442,22 @@ export default function FriendsPage() {
   // ── Fetch current user ──────────────────────────────────────────────────
   useEffect(() => {
     api.get('/auth/profile')
-      .then((r) => setMe({ ...r.data.user, _id: String(r.data.user._id) }))
+      .then((r) => {
+        const profile = { ...r.data.user, _id: String(r.data.user._id) };
+        setMe(profile);
+        setFriends((prev) => {
+          const existing = prev.find((friend) => friend.isPersonal);
+          return [{
+            _id: profile._id,
+            username: "Personal chat",
+            fullname: profile.fullname,
+            isPersonal: true,
+            messages: existing?.messages || [],
+            unreadCount: 0,
+            lastMessage: existing?.lastMessage || null,
+          }, ...prev.filter((friend) => !friend.isPersonal)];
+        });
+      })
       .catch((err) => {
         if (err.response?.status === 401) {
           window.location.href = '/login';
@@ -456,12 +475,21 @@ export default function FriendsPage() {
         setFriends(prev => {
           // Preserve existing messages when refreshing
           const prevMap = Object.fromEntries(prev.map(f => [f._id, f]));
-          return list.map((f) => ({
+          const personal = {
+            _id: me._id,
+            username: "Personal chat",
+            fullname: me.fullname,
+            isPersonal: true,
+            messages: prevMap[me._id]?.messages || [],
+            unreadCount: 0,
+            lastMessage: prevMap[me._id]?.lastMessage || null,
+          };
+          return [personal, ...list.filter((f) => String(f._id) !== me._id).map((f) => ({
             ...f, _id: String(f._id),
             messages:    prevMap[String(f._id)]?.messages    || [],
             unreadCount: prevMap[String(f._id)]?.unreadCount || 0,
             lastMessage: prevMap[String(f._id)]?.lastMessage || null,
-          }));
+          }))];
         });
       }).catch(() => {}); // Never throw on network error
 
@@ -641,6 +669,8 @@ export default function FriendsPage() {
   // ── Select friend + load history ─────────────────────────────────────────
   const selectFriend = useCallback((friend) => {
     const fid = String(friend._id);
+    setShowPicker(false);
+    setShowMemoryPicker(false);
     setSelected({ ...friend, _id: fid, messages: friend.messages || [] });
     setMobileChat(true);
     setFriends((prev) => prev.map((f) => f._id === fid ? { ...f, unreadCount: 0 } : f));
@@ -650,7 +680,8 @@ export default function FriendsPage() {
       const chatId = [me._id, fid].sort().join("_");
       api.get(`/messages/${chatId}`)
         .then((r) => {
-          const msgs = (Array.isArray(r.data) ? r.data : []).map(norm);
+          const rawMessages = Array.isArray(r.data) ? r.data : r.data?.messages;
+          const msgs = (Array.isArray(rawMessages) ? rawMessages : []).map(norm);
           setFriends((prev) => prev.map((f) => f._id === fid ? { ...f, messages: msgs, unreadCount: 0 } : f));
           setSelected((prev) => prev?._id === fid ? { ...prev, messages: msgs } : prev);
 
@@ -785,10 +816,9 @@ export default function FriendsPage() {
 
   return (
     <>
-   
+      <div className="app-shell quicksand">
         <Navbar_Main />
         <MobileBottomNav />
-      <div className="app-shell quicksand">
         <div className="app-container py-4">
 
           {/* ── Header ── */}
@@ -919,18 +949,37 @@ export default function FriendsPage() {
 
                 {/* Friends list */}
                 <div className="flex-1 overflow-y-auto">
-                  {friends.length === 0 && pendingOut.length === 0 ? (
+                  <div className="p-2 pb-0">
+                    {friends.filter((friend) => friend.isPersonal).map((friend) => (
+                      <button
+                        key={friend._id}
+                        onClick={() => selectFriend(friend)}
+                        aria-current={selected?._id === friend._id ? "true" : undefined}
+                        className={`group w-full text-left flex items-center gap-3 px-3 py-3 rounded-2xl border transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 ${
+                          selected?._id === friend._id
+                            ? "bg-gradient-to-r from-pink-50 via-violet-50 to-blue-50 border-pink-200 shadow-sm"
+                            : "bg-white/80 border-violet-100 hover:border-pink-200 hover:bg-pink-50/70 hover:translate-x-0.5"
+                        }`}
+                      >
+                        <Avatar name={friend.username} size="md" personal />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-extrabold text-violet-700">Personal chat</span>
+                          <span className="block text-xs text-gray-400 truncate">
+                            {friend.lastMessage?.text || "A little space just for you"}
+                          </span>
+                        </span>
+                        <span className="rounded-full bg-pink-100 px-2 py-1 text-[10px] font-bold text-pink-600">just you</span>
+                      </button>
+                    ))}
+                  </div>
+                  {friends.filter((friend) => !friend.isPersonal).length === 0 && pendingOut.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-full text-center px-4 pb-12">
-                      <div className="w-16 h-16 rounded-2xl bg-violet-100 flex items-center justify-center mb-3">
-                        <Users size={28} className="text-violet-400" />
-                      </div>
-                      <p className="text-sm font-bold text-gray-500">No friends yet</p>
-                      <p className="text-xs text-gray-400 mt-1">Search above to find people</p>
+                      <EmptyState compact kind="friends" title="Room for a new conversation" description="Your personal chat is ready. Search above whenever you want to find a friend." />
                     </div>
                   ) : (
                     <div className="p-2 space-y-0.5">
                       {/* Confirmed friends */}
-                      {friends.map((f) => {
+                      {friends.filter((friend) => !friend.isPersonal).map((f) => {
                         const isOnline = onlineIds.includes(f._id);
                         const isActive = selected?._id === f._id;
                         const last     = f.lastMessage;
@@ -996,11 +1045,13 @@ export default function FriendsPage() {
                       <button className="md:hidden p-1.5 rounded-xl hover:bg-violet-50 text-violet-600" onClick={() => setMobileChat(false)}>
                         <ChevronLeft size={18} />
                       </button>
-                      <Avatar name={selected.username} online={onlineIds.includes(selected._id)} size="md" />
+                      <Avatar name={selected.username} online={!selected.isPersonal && onlineIds.includes(selected._id)} size="md" personal={selected.isPersonal} />
                       <div className="flex-1 min-w-0">
-                        <p className="font-extrabold text-gray-800 truncate">{selected.username}</p>
+                        <p className="font-extrabold text-gray-800 truncate">{selected.isPersonal ? "Personal chat" : selected.username}</p>
                         <p className="text-xs text-gray-400">
-                          {typing[selected._id]
+                          {selected.isPersonal
+                            ? "A private place for your thoughts"
+                            : typing[selected._id]
                             ? <span className="text-violet-500 font-medium">typing…</span>
                             : onlineIds.includes(selected._id)
                               ? <span className="text-emerald-500">● Online</span>
@@ -1018,9 +1069,9 @@ export default function FriendsPage() {
                         </div>
                       ) : groups.length === 0 ? (
                         <div className="flex flex-col items-center justify-center h-full text-center">
-                          <PageMoth className="w-20 h-20 mb-2" />
-                          <p className="text-sm font-bold text-gray-500">Start the conversation!</p>
-                          <p className="text-xs text-gray-400 mt-1">Say hi or share a time capsule</p>
+                          {selected.isPersonal ? <Avatar name={selected.username} size="lg" personal /> : <PageMoth className="w-20 h-20 mb-2" />}
+                          <p className="text-sm font-bold text-gray-500">{selected.isPersonal ? "Your own little corner" : "Start the conversation!"}</p>
+                          <p className="text-xs text-gray-400 mt-1">{selected.isPersonal ? "Write a thought, reminder, or something you want to keep close." : "Say hi or share a time capsule"}</p>
                         </div>
                       ) : (
                         groups.map((item, i) => {
@@ -1072,7 +1123,7 @@ export default function FriendsPage() {
                       )}
                       <div className="flex items-center gap-2">
                         {/* Capsule share button */}
-                        <button
+                        {!selected.isPersonal && <button
                           onClick={() => { setShowPicker((v) => !v); setShowMemoryPicker(false); }}
                           title="Share a capsule"
                           className={`flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-sm font-bold transition-all shrink-0 ${
@@ -1083,10 +1134,10 @@ export default function FriendsPage() {
                         >
                           <Package size={16} />
                           <span className="hidden sm:inline text-xs">Capsule</span>
-                        </button>
+                        </button>}
 
                         {/* Memory share button */}
-                        <button
+                        {!selected.isPersonal && <button
                           onClick={() => { setShowMemoryPicker((v) => !v); setShowPicker(false); }}
                           title="Share a memory"
                           className={`flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-sm font-bold transition-all shrink-0 ${
@@ -1097,14 +1148,14 @@ export default function FriendsPage() {
                         >
                           <BookOpen size={16} />
                           <span className="hidden sm:inline text-xs">Memory</span>
-                        </button>
+                        </button>}
 
                         {/* Message input */}
                         <input
                           value={msgText}
                           onChange={(e) => setMsgText(e.target.value)}
                           onKeyDown={onKey}
-                          placeholder="Type a message…"
+                          placeholder={selected.isPersonal ? "Write a note to yourself…" : "Type a message…"}
                           className="flex-1 px-4 py-2.5 text-sm rounded-xl bg-violet-50 border border-violet-100 focus:outline-none focus:ring-2 focus:ring-violet-300 text-gray-700 placeholder-gray-400"
                         />
 
@@ -1127,9 +1178,9 @@ export default function FriendsPage() {
                     <p className="text-sm text-gray-400 mt-2 max-w-xs quicksand leading-relaxed">
                       Select a friend to start chatting, or share a time capsule directly in your conversation.
                     </p>
-                    {friends.length === 0 && (
+                    {friends.every((friend) => friend.isPersonal) && (
                       <p className="text-xs text-violet-400 mt-5 font-semibold">
-                        Add a friend using the search bar on the left!
+                        Your personal chat is ready. You can also find friends from the search bar.
                       </p>
                     )}
                   </div>

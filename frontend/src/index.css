@@ -65,8 +65,8 @@
     background: rgba(255, 255, 255, 0.35);
     border-radius: 100px;
     position: absolute;
-    animation: float 6s ease-in-out infinite;
-    filter: blur(2px);
+    opacity: 0.35;
+    filter: blur(4px);
   }
 
   .cloud::before,
@@ -75,21 +75,16 @@
     position: absolute;
     background: rgba(255, 255, 255, 0.35);
     border-radius: 100px;
-    filter: blur(2px);
+    filter: blur(4px);
   }
 
   .cloud::before { width: 100px; height: 100px; top: -40px; left: 20px; }
   .cloud::after { width: 120px; height: 120px; top: -60px; right: 20px; }
 
-  @keyframes float {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-24px); }
-  }
-
   .cloud-1 { width: 200px; height: 100px; top: 10%; left: 10%; }
-  .cloud-2 { width: 230px; height: 80px; top: 30%; right: 10%; animation-delay: 1.5s; }
-  .cloud-3 { width: 250px; height: 100px; bottom: 20%; left: 15%; animation-delay: 3s; }
-  .cloud-4 { width: 180px; height: 90px; bottom: 10%; right: 15%; animation-delay: 4.5s; }
+  .cloud-2 { width: 230px; height: 80px; top: 30%; right: 10%; }
+  .cloud-3 { width: 250px; height: 100px; bottom: 20%; left: 15%; }
+  .cloud-4 { width: 180px; height: 90px; bottom: 10%; right: 15%; }
 
   .bg-paper {
     background-color: #fefbf4;
@@ -260,6 +255,19 @@ button,
 a {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+}
+
+button:not(:disabled):active,
+a[href]:active {
+  transform: translateY(1px) scale(0.985);
+  transition-duration: 90ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active,
+  a[href]:active {
+    transform: none;
+  }
 }
 
 .no-scrollbar::-webkit-scrollbar {

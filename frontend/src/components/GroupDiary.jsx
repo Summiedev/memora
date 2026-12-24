@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Users, Plus, Lock, BookOpen, Send, X, Copy, Check, Mic, Play, Pause } from "lucide-react";
 import GroupCoverMark from "./GroupCoverMark";
 import MoodFace from "./MoodFace";
-import KeepsakeIllustration from "./KeepsakeIllustration";
+import EmptyState from "./EmptyState";
 
 const GROUP_TYPES = [
   { key:'friends', legacy:'\u{1F46F}', label:'Friend Group' },
@@ -190,10 +190,7 @@ function GroupViewer({ group, onClose, me }) {
         {/* Entries */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {entries.length === 0 ? (
-            <div className="text-center py-10 text-gray-400">
-              <KeepsakeIllustration kind="book" />
-              <p className="text-sm font-semibold">No entries yet. Be the first!</p>
-            </div>
+            <EmptyState compact kind="friends" title="This shared page is still blank" description="Add the first little update below and give your group a memory to keep." />
           ) : entries.map(e => (
             <div key={e._id} className="rounded-2xl border border-purple-100 bg-purple-50 p-4">
               <div className="flex items-start justify-between gap-2 mb-2">
@@ -283,11 +280,7 @@ export default function GroupDiary({ me }) {
           {[0,1].map(i=><div key={i} className="h-14 rounded-2xl bg-pink-50 animate-pulse"/>)}
         </div>
       ) : groups.length === 0 ? (
-        <div className="text-center py-6 text-gray-400">
-          <GroupCoverMark kind="friends" size={52} className="mx-auto mb-2" />
-          <p className="text-xs font-semibold">No group diaries yet!</p>
-          <p className="text-xs mt-0.5">Create one or join with a code</p>
-        </div>
+        <EmptyState compact kind="friends" title="Make a little room for your people" description="Start a shared diary or join one with an invite code." action={{ label: 'Create a group diary', onClick: () => setShowCreate(true) }} />
       ) : (
         <motion.div layout className="space-y-2">
           <AnimatePresence initial={false}>

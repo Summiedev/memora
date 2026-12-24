@@ -15,13 +15,14 @@ import { DiaryEntryForm } from "../components/DiaryEntryForm";
 import PhotoAlbumForm from "../components/PhotoAlbumForm";
 import MobileBottomNav from "../components/MobileBottomNav";
 import api from "../utils/auth";
-import KeepsakeIllustration from "../components/KeepsakeIllustration";
+import EmptyState from "../components/EmptyState";
 
 export default function MemoriesListPage() {
   const [activeTab, setActiveTab] = useState("all");
   const [diaries, setDiaries] = useState([]);
   const [albums, setAlbums] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const [selectedMemory, setSelectedMemory] = useState(null);
   const [selectedType, setSelectedType] = useState(null);
@@ -43,8 +44,10 @@ export default function MemoriesListPage() {
       setDiaries(Array.isArray(diaryRes.data?.data) ? diaryRes.data.data : []);
       setAlbums(Array.isArray(albumRes.data?.data) ? albumRes.data.data : []);
       setStreak(streakRes.data?.data ?? null);
+      setLoadError(false);
     } catch (err) {
       console.error("Error fetching memories:", err);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -204,21 +207,16 @@ export default function MemoriesListPage() {
                 <div className="flex justify-center py-20">
                   <Spinner />
                 </div>
+              ) : loadError ? (
+                <EmptyState kind="error" title="Your memory book is taking a moment" description="We couldn't open your pages. Try again, and your saved memories will stay right where they are." action={{ label: 'Try again', onClick: fetchData }} />
               ) : filteredData().length === 0 ? (
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="text-center py-20"
-                >
-                  <KeepsakeIllustration kind={filterSecret ? "capsule" : "book"} />
-                  <p className="text-lg font-semibold text-gray-500 quicksand">
-                    {filterSecret ? "No secret entries" : "No memories yet"}
-                  </p>
-                  <p className="text-sm text-gray-400 quicksand mt-1">
-                    {filterSecret
-                      ? "Create a secret diary entry to see it here"
-                      : "Start by adding a diary entry or photo album!"}
-                  </p>
+                <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+                  <EmptyState
+                    kind={activeTab === 'photos' ? 'photos' : 'memory'}
+                    title={filterSecret ? 'Your secret pages start here' : activeTab === 'photos' ? 'A little album, just waiting' : 'Your memory book has room'}
+                    description={filterSecret ? 'Write a private diary page and it will stay tucked away in this view.' : activeTab === 'photos' ? 'Save a few photos together and give this moment a place to live.' : 'Add a diary page or photo album whenever a moment feels worth keeping.'}
+                    action={{ label: activeTab === 'photos' ? 'Create a photo album' : filterSecret ? 'Write a secret entry' : 'Write a diary entry', onClick: () => activeTab === 'photos' ? setShowPhotoForm(true) : setShowDiaryForm(true) }}
+                  />
                 </motion.div>
               ) : (
                 <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5">

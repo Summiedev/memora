@@ -1,10 +1,11 @@
 // components/MemoryModal.jsx
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import api from '../utils/auth';
-import { X, Pencil, Check, Image, FileText, Trash2, Plus } from "lucide-react";
+import { X, Pencil, Check, Image, FileText, Trash2, Plus, ChevronLeft, ChevronRight } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import MoodFace from './MoodFace';
+import { pulseTactileFeedback } from '../utils/tactileFeedback';
 
 const DIARY_MOODS = [
   'happy', 'peaceful', 'anxious', 'sad', 'angry', 'grateful', 'excited',
@@ -16,6 +17,7 @@ export default function MemoryModal({ memory, type, onClose, onSave, onDelete })
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [activePhoto, setActivePhoto] = useState(0);
+  const swipeStart = useRef(null);
   const shouldReduceMotion = useReducedMotion();
 
   // form fields
@@ -88,6 +90,7 @@ export default function MemoryModal({ memory, type, onClose, onSave, onDelete })
         payload
       );
       setSaved(true);
+      pulseTactileFeedback(16);
       onSave(data.data);
     } catch (err) {
       alert(err.response?.data?.message || "Failed to save changes");
@@ -108,6 +111,21 @@ export default function MemoryModal({ memory, type, onClose, onSave, onDelete })
   };
 
   const displayPhotos = isPhoto ? (isEditing ? photos : (memory.photos || [])) : [];
+
+  const handleGalleryPointerDown = (event) => {
+    if (event.pointerType !== 'touch') return;
+    swipeStart.current = { x: event.clientX, y: event.clientY };
+  };
+
+  const handleGalleryPointerUp = (event) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start || displayPhotos.length < 2) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) < 48 || Math.abs(dx) <= Math.abs(dy)) return;
+    setActivePhoto((current) => Math.max(0, Math.min(displayPhotos.length - 1, current + (dx < 0 ? 1 : -1))));
+  };
 
   return (
     <AnimatePresence>
@@ -181,21 +199,47 @@ export default function MemoryModal({ memory, type, onClose, onSave, onDelete })
                     {displayPhotos.length > 0 && (
                       <div>
                         {/* Main photo */}
-                        <div className="rounded-2xl overflow-hidden bg-gray-100 mb-2" style={{ height: '200px' }}>
+                        <div
+                          className="relative rounded-2xl overflow-hidden bg-gray-100 mb-2 touch-pan-y"
+                          style={{ height: '200px' }}
+                          onPointerDown={handleGalleryPointerDown}
+                          onPointerUp={handleGalleryPointerUp}
+                          onPointerCancel={() => { swipeStart.current = null; }}
+                          aria-label={displayPhotos.length > 1 ? `Photo ${activePhoto + 1} of ${displayPhotos.length}. Swipe horizontally to browse.` : 'Album photo'}
+                        >
                           <AnimatePresence mode="wait" initial={false}>
                             <motion.img key={displayPhotos[activePhoto]} src={displayPhotos[activePhoto]} alt=""
                               initial={{ opacity: shouldReduceMotion ? 0 : 0.7 }}
                               animate={{ opacity: 1 }}
                               exit={{ opacity: shouldReduceMotion ? 0 : 0.7 }}
                               transition={{ duration: shouldReduceMotion ? 0.06 : 0.16 }}
-                              className="w-full h-full object-cover" />
+                              className="w-full h-full object-cover" draggable="false" />
+                          {displayPhotos.length > 1 && (
+                            <span className="absolute bottom-2 right-2 rounded-full bg-slate-950/55 px-2.5 py-1 text-[11px] font-semibold text-white" aria-hidden="true">
+                              {activePhoto + 1} / {displayPhotos.length}
+                            </span>
+                          )}
                           </AnimatePresence>
+                          {displayPhotos.length > 1 && (
+                            <>
+                              <button type="button" aria-label="Previous photo" disabled={activePhoto === 0}
+                                onClick={() => setActivePhoto((index) => Math.max(0, index - 1))}
+                                className="absolute left-2 top-1/2 grid min-h-11 min-w-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-violet-700 shadow-md disabled:opacity-40">
+                                <ChevronLeft size={20} aria-hidden="true" />
+                              </button>
+                              <button type="button" aria-label="Next photo" disabled={activePhoto === displayPhotos.length - 1}
+                                onClick={() => setActivePhoto((index) => Math.min(displayPhotos.length - 1, index + 1))}
+                                className="absolute right-2 top-1/2 grid min-h-11 min-w-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-violet-700 shadow-md disabled:opacity-40">
+                                <ChevronRight size={20} aria-hidden="true" />
+                              </button>
+                            </>
+                          )}
                         </div>
                         {/* Thumbnails */}
                         {displayPhotos.length > 1 && (
                           <div className="flex gap-2 overflow-x-auto pb-1">
                             {displayPhotos.map((url, i) => (
-                              <button key={i} onClick={() => setActivePhoto(i)}
+                              <button key={i} onClick={() => setActivePhoto(i)} aria-label={`Show photo ${i + 1} of ${displayPhotos.length}`} aria-current={i === activePhoto ? 'true' : undefined}
                                 className={`flex-shrink-0 w-16 h-16 rounded-xl overflow-hidden border-2 transition-all ${i === activePhoto ? 'border-pink-400 scale-105' : 'border-transparent opacity-70'}`}>
                                 <img src={url} alt="" className="w-full h-full object-cover" />
                               </button>

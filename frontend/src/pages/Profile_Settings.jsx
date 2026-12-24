@@ -6,16 +6,21 @@ import { Camera, Bell, Moon, Lock, Star, User } from 'lucide-react';
 import api from '../utils/auth';
 import { compressImage } from '../utils/compressImage';
 import Spinner from '../components/Spinner';
+import Navbar_Main from '../components/Navbar_main';
+import MobileBottomNav from '../components/MobileBottomNav';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 const achievements = [
-  { label: 'Explorer¨', level: 3, progress: 9,  total: 10, color: '#f59e0b', bg: 'bg-amber-100' },
-  { label: 'Mentor¸',   level: 2, progress: 2,  total: 3,  color: '#10b981', bg: 'bg-emerald-100' },
+  { label: 'Explorer', level: 3, progress: 9,  total: 10, color: '#f59e0b', bg: 'bg-amber-100' },
+  { label: 'Mentor',   level: 2, progress: 2,  total: 3,  color: '#10b981', bg: 'bg-emerald-100' },
   { label: 'Expert',   level: 1, progress: 2,  total: 5,  color: '#8b5cf6', bg: 'bg-violet-100' },
 ];
 
 const inputCls = "w-full p-3 rounded-2xl bg-purple-50 border border-purple-100 text-purple-900 placeholder:text-purple-300 focus:outline-none focus:ring-2 focus:ring-pink-300 text-sm transition";
 
-export default function ProfileSettingsPage({ onClose }) {
+export default function ProfileSettingsPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [profile, setProfile] = useState({ fullname:'', username:'', email:'', bio:'', avatar:'', newAvatarFile: null });
   const [settings, setSettings] = useState({ notifications: true, darkMode: false, password: '' });
   const [showProfileSuccess, setShowProfileSuccess] = useState(false);
@@ -74,14 +79,14 @@ export default function ProfileSettingsPage({ onClose }) {
   );
 
   return (
-    <div className="app-shell min-h-screen py-8 px-4 sm:px-6 relative">
+    <div className="app-shell min-h-screen">
+      <Navbar_Main />
+      <main className="app-container max-w-5xl py-6 pb-24 md:pb-8">
+        <button onClick={() => navigate(location.state?.from || '/dashboard')} className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-violet-100 bg-white/75 px-4 text-purple-600 shadow-sm hover:bg-white font-semibold text-sm transition-colors">
+          <FaArrowLeft size={14} aria-hidden="true" /> Back
+        </button>
 
-      {/* Back button */}
-      <button onClick={onClose} className="absolute top-5 left-5 flex items-center gap-2 text-purple-500 hover:text-purple-700 font-semibold text-sm transition-colors">
-        <FaArrowLeft size={16} /> Back
-      </button>
-
-      <div className="max-w-4xl mx-auto">
+      <div className="mx-auto max-w-4xl">
         {/* Header */}
         <div className="text-center mb-8 mt-6">
           <h1 className="chewy text-4xl text-purple-700 mb-1">My Profile</h1>
@@ -271,14 +276,13 @@ export default function ProfileSettingsPage({ onClose }) {
                     </div>
                   ))}
                 </div>
-                <button className="mt-6 text-sm text-purple-500 hover:text-purple-700 font-semibold transition-colors">
-                  View all achievements →
-                </button>
               </Motion.div>
             )}
           </div>
         </div>
       </div>
+      </main>
+      <MobileBottomNav />
     </div>
   );
 }

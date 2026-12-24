@@ -6,17 +6,17 @@ const NotFound = () => {
   const navigate = useNavigate();
 
   return (
-    <main className="min-h-screen bg-indigo-50 flex flex-col items-center justify-center text-center p-4">
-      <div className="mb-5">
+    <main className="app-shell min-h-screen flex flex-col items-center justify-center text-center p-5">
+      <div className="mb-5 rounded-[2rem] border border-violet-100 bg-white/75 p-6 shadow-xl shadow-violet-900/5">
         <KeepsakeIllustration kind="capsule" />
-        <p className="text-sm text-gray-600 italic">Oops... where did we land?</p>
+        <p className="text-sm text-violet-600 italic">Oops, this page slipped out of the memory book.</p>
       </div>
-      <h1 className="text-6xl font-extrabold text-indigo-700 mb-4">404</h1>
-      <p className="text-2xl text-gray-700 font-medium mb-2">This time capsule went missing!</p>
-      <p className="text-gray-500 mb-6">Or maybe it traveled to another timeline.</p>
+      <h1 className="chewy text-6xl text-violet-700 mb-4">404</h1>
+      <p className="text-xl text-slate-700 font-semibold mb-2">We couldn’t find that page.</p>
+      <p className="text-slate-500 mb-6">Your saved memories are still tucked away safely.</p>
       <button
         onClick={() => navigate("/")}
-        className="px-6 py-3 bg-indigo-600 text-white rounded-full transition duration-200 hover:bg-indigo-700 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700"
+        className="min-h-11 rounded-full bg-violet-600 px-6 py-3 font-semibold text-white shadow-md shadow-violet-900/15 transition duration-200 hover:bg-violet-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
       >
         Go Back to Safety
       </button>

@@ -3,7 +3,7 @@ import {
   Sparkles, ChevronRight, Plus, BookOpen, Camera, Pencil,
   RefreshCw, Send, Check, Lock, Unlock, Share2, Sun,
   Heart, Star, Flower2, Music, Edit3, Bird, MapPin,
-  Lightbulb, Sprout, Smile, Package, Image as ImageIcon,
+  Lightbulb, Smile, Package, Image as ImageIcon,
   Calendar, Clock,
 } from "lucide-react";
 import MobileBottomNav from "../components/MobileBottomNav";
@@ -11,6 +11,7 @@ import Navbar_Main from "../components/Navbar_main";
 import { AnimatePresence, motion as Motion, useReducedMotion } from "framer-motion";
 import FloatingActions from "../components/FloatingBtn";
 import { useLocation } from "react-router-dom";
+import EmptyState from "../components/EmptyState";
 import DashboardMiniCarousel from "../components/DashboardCaraousel";
 import RecentMemories from "../components/RecentMemories";
 import MemoryCalendar from "../components/MemoryCalendar";
@@ -159,6 +160,8 @@ const PromptCard = ({ prompt, onSave, onNext }) => {
 const Dashboard = () => {
   const [user,          setUser]          = useState(null);
   const [capsuleStats,  setCapsuleStats]  = useState({ total: 0, unlocked: 0, locked: 0, shared: 0 });
+  const [capsulesLoaded, setCapsulesLoaded] = useState(false);
+  const [capsuleLoadError, setCapsuleLoadError] = useState(false);
   const [memoryTrigger, setMemoryTrigger] = useState(0);
   const [promptIdx,     setPromptIdx]     = useState(() => Math.floor(Math.random() * PROMPTS.length));
   const [tipIdx]                          = useState(() => Math.floor(Math.random() * TIPS.length));
@@ -194,6 +197,8 @@ const Dashboard = () => {
 
   // load capsule counts
   const fetchCapsules = useCallback(async () => {
+    setCapsulesLoaded(false);
+    setCapsuleLoadError(false);
     try {
       const res = await api.get('/capsules/all-capsules');
       const caps = res.data.capsules || [];
@@ -204,8 +209,11 @@ const Dashboard = () => {
         locked:   caps.filter(c =>  c.lockUntilSend && new Date(c.sendDate) >  now).length,
         shared:   caps.filter(c => c.capsuleType === 'shared').length,
       });
+      setCapsulesLoaded(true);
+      setCapsuleLoadError(false);
     } catch {
-      // Error fetching capsules, silently continue
+      setCapsuleLoadError(true);
+      setCapsulesLoaded(true);
     }
   }, []);
   
@@ -384,17 +392,12 @@ const Dashboard = () => {
                   View all <ChevronRight size={13} />
                 </a>
               </div>
-              {capsuleStats.total === 0 ? (
-                <div className="flex flex-col items-center py-8 gap-3 text-center">
-                  <Sprout size={48} className="text-purple-300" />
-                  <p className="text-sm font-semibold text-purple-600">No capsules yet!</p>
-                  <p className="text-xs text-purple-400">Create your first one and seal a memory forever</p>
-                  <button onClick={() => setShowCapsuleForm(true)}
-                    className="mt-1 px-5 py-2 rounded-2xl text-white text-sm font-bold shadow-md hover:scale-105 transition-transform"
-                    style={{ background: 'linear-gradient(135deg,#ec4899,#8b5cf6)' }}>
-                    Create Capsule
-                  </button>
-                </div>
+              {capsuleLoadError ? (
+                <EmptyState compact kind="error" title="Your shelf is taking a moment" description="We couldn't open your capsules. Try once more." action={{ label: 'Try again', onClick: fetchCapsules }} />
+              ) : !capsulesLoaded ? (
+                <p className="py-8 text-center text-sm text-violet-500" role="status">Unfolding your capsule shelf…</p>
+              ) : capsuleStats.total === 0 ? (
+                <EmptyState compact kind="capsule" title="A capsule-shaped space is waiting" description="Choose a future date and tuck a note, photo, or little time capsule inside." action={{ label: 'Create a capsule', onClick: () => setShowCapsuleForm(true) }} />
               ) : (
                 <DashboardMiniCarousel onCapsuleClick={(id) => { setViewCapsuleId(id); setShowViewModal(true); }} />
               )}
