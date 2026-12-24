@@ -106,7 +106,7 @@ const Navbar_Main = () => {
   return (
     <>
       <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-xl border-b border-violet-100 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full px-4 sm:px-6 xl:px-8 2xl:px-10">
           <div className="flex items-center justify-between h-16">
 
             {/* Logo */}
@@ -128,7 +128,7 @@ const Navbar_Main = () => {
                   return (
                     <NavLink key={href} to={href}
                       aria-current={isActive ? "page" : undefined}
-                      className={`relative flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-colors duration-200 quicksand ${
+                      className={`group relative flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-colors duration-200 quicksand ${
                         isActive
                           ? "text-violet-700"
                           : "text-gray-500 hover:bg-violet-50 hover:text-violet-600"
@@ -136,7 +136,7 @@ const Navbar_Main = () => {
                       {isActive && <motion.span layoutId="desktop-nav-active" aria-hidden="true"
                         className="absolute inset-0 z-0 rounded-xl bg-violet-100"
                         transition={shouldReduceMotion ? { duration: 0.01 } : { type: "spring", stiffness: 420, damping: 34 }} />}
-                      <span className="relative z-10 inline-flex items-center gap-1.5"><Icon size={15} />{label}</span>
+                      <span className="relative z-10 inline-flex items-center gap-1.5"><Icon size={15} className="transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-110" />{label}</span>
                     </NavLink>
                   );
                 })}
@@ -151,7 +151,7 @@ const Navbar_Main = () => {
                 <div className="relative" ref={notifRefDesktop}>
                   <button
                     onClick={() => { setShowNotif((v) => !v); if (!showNotif) setUnreadCount(0); }}
-                    className="relative p-2.5 rounded-xl text-gray-500 hover:bg-violet-50 hover:text-violet-600 transition-all">
+                    className="relative p-2.5 rounded-xl text-gray-500 hover:bg-violet-50 hover:text-violet-600 transition-colors duration-150 hover:-translate-y-0.5 active:translate-y-0">
                     <Bell size={18} />
                     {unreadCount > 0 && (
                       <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-400 ring-2 ring-white animate-pulse" />

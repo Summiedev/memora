@@ -2,6 +2,7 @@
 import api from '../utils/auth';
 import { Pencil, Trash2, Share2, Mic, Play, Pause, Lock, Flame, Eye } from "lucide-react";
 import MoodFace from "./MoodFace";
+import { updatePointerSpotlight } from "../utils/pointerSpotlight";
 
 export default function DiaryCard({ entry, onView, onDelete, onShare = () => {} }) {
   const { _id, title, content, createdAt, isSecret, voiceNote, emotionTag, burnAfterReading } = entry;
@@ -31,7 +32,8 @@ export default function DiaryCard({ entry, onView, onDelete, onShare = () => {} 
   return (
     <div
       onClick={onView}
-      className="group bg-gradient-to-br from-blue-50 to-purple-50 border border-blue-200 rounded-2xl p-5 shadow-sm hover:-translate-y-0.5 hover:shadow-lg focus-within:border-pink-200 transition-all duration-200 motion-reduce:transition-none motion-reduce:transform-none relative cursor-pointer active:scale-[0.99]"
+      onPointerMove={updatePointerSpotlight}
+      className="memora-hover-card group bg-gradient-to-br from-blue-50 to-purple-50 border border-blue-200 rounded-2xl p-5 shadow-sm focus-within:border-pink-200 relative cursor-pointer active:scale-[0.99]"
     >
       <svg aria-hidden="true" viewBox="0 0 52 52" className="pointer-events-none absolute bottom-3 right-3 h-10 w-10 text-violet-300/70 transition duration-300 group-hover:-rotate-6 group-hover:scale-105 motion-reduce:transition-none">
         <path d="M12 40c9-2 17-10 25-27M21 31c-7 0-10-4-11-9 6-1 10 2 11 9Zm7-9c0-6 4-10 9-12 2 6-1 10-9 12Zm-4 12c5-1 9 1 11 5-4 3-8 2-11-5Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />

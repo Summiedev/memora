@@ -300,7 +300,7 @@ const CapsuleListPage = () => {
           <div className="absolute inset-0 opacity-10"
             style={{ backgroundImage: "radial-gradient(circle at 20% 50%,white 1px,transparent 1px),radial-gradient(circle at 80% 20%,white 1px,transparent 1px)", backgroundSize: "40px 40px" }} />
           <div className="relative z-10 px-4 sm:px-6 py-6 sm:py-8">
-            <div className="max-w-7xl mx-auto">
+            <div className="w-full">
               <div className="flex flex-col gap-4">
                 <div>
                   <h1 className="chewy text-3xl sm:text-4xl text-white drop-shadow mb-1 inline-flex items-center gap-2"><Package size={28} aria-hidden="true" /> My Time Capsules</h1>
@@ -367,7 +367,7 @@ const CapsuleListPage = () => {
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-6">
               {filteredCapsules.map((capsule, idx) => (
                 <motion.div key={capsule._id}
                   initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}

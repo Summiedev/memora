@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Share2, Trash, Pencil, Eye, Settings, Unlock, Lock, Clock3 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { updatePointerSpotlight } from "../utils/pointerSpotlight";
 
 const tagColors = [
   "bg-blue-100 text-blue-700",
@@ -118,7 +119,7 @@ const CapsuleCard = ({
   };
 
   return (
-    <div className="group relative w-full max-w-[300px] rounded-3xl overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-200 motion-safe:transition-transform motion-safe:duration-200 motion-safe:hover:-translate-y-1 bg-white border border-blue-100 font-quicksand">
+    <div onPointerMove={updatePointerSpotlight} className="memora-hover-card group relative w-full max-w-[300px] rounded-3xl overflow-hidden shadow-lg bg-white border border-blue-100 font-quicksand">
 
       {/* Cover image / gradient header */}
       <div className={`relative h-36 overflow-hidden bg-gradient-to-br ${gradientClass}`}>
@@ -128,8 +129,9 @@ const CapsuleCard = ({
               src={image}
               alt={title}
               className="absolute inset-0 h-full w-full object-cover"
-            animate={{ opacity: isUnlocked ? 1 : 0, scale: isUnlocked && !shouldReduceMotion ? 1.015 : 1 }}
-              transition={{ duration: shouldReduceMotion ? 0.06 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+              animate={{ opacity: isUnlocked ? 1 : 0, scale: isUnlocked && !shouldReduceMotion ? 1.015 : 1 }}
+              whileHover={shouldReduceMotion ? undefined : { scale: isUnlocked ? 1.08 : 1.035 }}
+              transition={{ duration: shouldReduceMotion ? 0.06 : 0.32, ease: [0.22, 1, 0.36, 1] }}
             />
             <AnimatePresence>
               {!isUnlocked && <motion.img
@@ -190,7 +192,7 @@ const CapsuleCard = ({
           <button
             onClick={handleEdit}
             aria-label="Edit capsule"
-            className="w-9 h-9 bg-white/90 hover:bg-white rounded-full flex items-center justify-center shadow transition-colors active:scale-95"
+            className="w-9 h-9 bg-white/90 hover:bg-white rounded-full flex items-center justify-center shadow transition-transform transition-colors duration-150 hover:-rotate-6 hover:scale-110 active:scale-95"
             title="Edit"
           >
             <Pencil size={14} className="text-blue-700" />
@@ -198,7 +200,7 @@ const CapsuleCard = ({
           <button
             onClick={handleShare}
             aria-label="Share capsule"
-            className="w-9 h-9 bg-white/90 hover:bg-white rounded-full flex items-center justify-center shadow transition-colors active:scale-95"
+            className="w-9 h-9 bg-white/90 hover:bg-white rounded-full flex items-center justify-center shadow transition-transform transition-colors duration-150 hover:rotate-6 hover:scale-110 active:scale-95"
             title="Share"
           >
             <Share2 size={14} className="text-blue-700" />

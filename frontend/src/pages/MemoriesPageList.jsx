@@ -221,7 +221,7 @@ export default function MemoriesListPage() {
                   </p>
                 </motion.div>
               ) : (
-                <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5">
                   <AnimatePresence initial={false} mode="popLayout">
                   {filteredData().map((item) =>
                     <motion.div key={item._id} layout initial={{ opacity: 0, y: 12, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1], layout: { type: "spring", stiffness: 360, damping: 32 } }}>

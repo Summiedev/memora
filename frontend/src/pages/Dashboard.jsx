@@ -25,6 +25,7 @@ import OnThisDay from '../components/OnThisDay';
 import StreakCard from '../components/StreakCard';
 import GroupDiary from '../components/GroupDiary';
 import api from "../utils/auth";
+import { updatePointerSpotlight } from "../utils/pointerSpotlight";
 
 const dashboardReveal = { duration: 0.34, ease: [0.22, 1, 0.36, 1] };
 const revealOnce = { once: true, amount: 0.12 };
@@ -60,10 +61,11 @@ const greetingByHour = () => {
 // â”€â”€ Tiny helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const StatCard = ({ label, count, subtitle, grad, border, tc, delay, onClick, icon: Icon = Sparkles }) => (
   <Motion.button onClick={onClick}
+    onPointerMove={updatePointerSpotlight}
     initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
     transition={{ delay, duration: 0.35 }}
-    whileHover={{ y: -4 }} whileTap={{ scale: 0.98 }}
-    className={`w-full text-left rounded-3xl p-5 border-2 ${border} shadow-md hover:shadow-xl transition-all`}
+    whileHover={{ y: -5, scale: 1.015, rotate: 0.2 }} whileTap={{ scale: 0.98 }}
+    className={`memora-hover-card w-full text-left rounded-3xl p-5 border-2 ${border} shadow-md`}
     style={{ background: grad }}>
     <div className="flex items-center gap-3 mb-3">
       <span className="w-8 h-8 rounded-xl bg-white/70 flex items-center justify-center shadow-sm">
@@ -97,8 +99,9 @@ const PromptCard = ({ prompt, onSave, onNext }) => {
 
   return (
     <Motion.div key={prompt.text}
+      onPointerMove={updatePointerSpotlight}
       initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
-      className="rounded-3xl border-2 border-pink-100 overflow-hidden shadow-md"
+      className="memora-hover-card rounded-3xl border-2 border-pink-100 overflow-hidden shadow-md"
       style={{ background: 'linear-gradient(135deg,#fff5fa,#fdf0ff,#f0f5ff)' }}>
       {/* Prompt header */}
       <div className="px-5 pt-5 pb-3 flex items-start justify-between gap-3">
@@ -269,7 +272,7 @@ const Dashboard = () => {
 
         {/* â”€â”€ WELCOME BANNER â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
         <Motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
-          className="dashboard-welcome rounded-[2rem] p-5 sm:p-7 relative overflow-hidden shadow-xl border border-white/80"
+          className="dashboard-welcome memora-hover-card rounded-[2rem] p-5 sm:p-7 relative overflow-hidden shadow-xl border border-white/80"
           style={{ background: 'linear-gradient(135deg,#fff0f9,#f5f0ff,#eef6ff)' }}>
 
           {/* decorative blobs */}
@@ -370,7 +373,8 @@ const Dashboard = () => {
 
             {/* CAPSULE CAROUSEL */}
             <Motion.div initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={revealOnce} transition={dashboardReveal}
-              className="bg-white/85 backdrop-blur rounded-3xl border-2 border-pink-100 shadow-md p-5 transition-shadow duration-200 hover:shadow-lg">
+              onPointerMove={updatePointerSpotlight}
+              className="memora-hover-card bg-white/85 backdrop-blur rounded-3xl border-2 border-pink-100 shadow-md p-5">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <Package size={18} className="text-pink-500" />
@@ -398,7 +402,8 @@ const Dashboard = () => {
 
             {/* CALENDAR */}
             <Motion.div initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={revealOnce} transition={{ ...dashboardReveal, delay: 0.04 }}
-              className="bg-white/85 backdrop-blur rounded-3xl border-2 border-blue-100 shadow-md overflow-hidden transition-shadow duration-200 hover:shadow-lg">
+              onPointerMove={updatePointerSpotlight}
+              className="memora-hover-card bg-white/85 backdrop-blur rounded-3xl border-2 border-blue-100 shadow-md overflow-hidden">
               <MemoryCalendar />
             </Motion.div>
           </div>
@@ -408,7 +413,8 @@ const Dashboard = () => {
 
             {/* MOOD TRACKER */}
             <Motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={revealOnce} transition={dashboardReveal}
-              className="bg-white/85 backdrop-blur rounded-3xl border-2 border-pink-100 shadow-md p-5 transition-shadow duration-200 hover:shadow-lg">
+              onPointerMove={updatePointerSpotlight}
+              className="memora-hover-card bg-white/85 backdrop-blur rounded-3xl border-2 border-pink-100 shadow-md p-5">
               {user ? <MoodTracker user={user} /> : (
                 <div className="h-32 flex items-center justify-center text-purple-300 text-sm">Loading…</div>
               )}
@@ -427,13 +433,15 @@ const Dashboard = () => {
 
             {/* MONTHLY RECAP */}
             <Motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={revealOnce} transition={{ ...dashboardReveal, delay: 0.05 }}
-              className="bg-white/85 backdrop-blur rounded-3xl border-2 border-purple-100 shadow-md overflow-hidden transition-shadow duration-200 hover:shadow-lg">
+              onPointerMove={updatePointerSpotlight}
+              className="memora-hover-card bg-white/85 backdrop-blur rounded-3xl border-2 border-purple-100 shadow-md overflow-hidden">
               <MonthlyRecap />
             </Motion.div>
 
             {/* TIP OF THE DAY */}
             <Motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={revealOnce} transition={{ ...dashboardReveal, delay: 0.08 }}
-              className="rounded-3xl border-2 border-amber-100 shadow-md p-5 relative overflow-hidden transition-shadow duration-200 hover:shadow-lg"
+              onPointerMove={updatePointerSpotlight}
+              className="memora-hover-card rounded-3xl border-2 border-amber-100 shadow-md p-5 relative overflow-hidden"
               style={{ background: 'linear-gradient(135deg,#fffbeb,#fdf0ff)' }}>
               <div className="absolute -top-3 -right-3 opacity-10 select-none rotate-12">
                 <Lightbulb size={48} className="text-amber-500" />
@@ -447,7 +455,8 @@ const Dashboard = () => {
 
             {/* RECENT MEMORIES STRIP */}
             <Motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={revealOnce} transition={{ ...dashboardReveal, delay: 0.1 }}
-              className="bg-white/85 backdrop-blur rounded-3xl border-2 border-teal-100 shadow-md p-5 transition-shadow duration-200 hover:shadow-lg">
+              onPointerMove={updatePointerSpotlight}
+              className="memora-hover-card bg-white/85 backdrop-blur rounded-3xl border-2 border-teal-100 shadow-md p-5">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <ImageIcon size={16} className="text-teal-500" />
