@@ -75,18 +75,30 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
 }));
 
-// NoSQL injection prevention
-app.use(sanitizeData());
-
 // CORS
+const normalizeOrigin = (value) => {
+  try {
+    return new URL(value.trim()).origin;
+  } catch {
+    return null;
+  }
+};
+
+const configuredOrigins = [process.env.CLIENT_URL, process.env.CORS_ALLOWED_ORIGINS]
+  .filter(Boolean)
+  .flatMap((value) => value.split(','))
+  .map(normalizeOrigin)
+  .filter(Boolean);
+
+const allowedOrigins = new Set([
+  'http://localhost:5173',
+  'http://localhost:3000',
+  ...configuredOrigins,
+]);
+
 app.use(cors({
   origin: (origin, callback) => {
     const isDev = process.env.NODE_ENV !== 'production';
-    const allowedOrigins = [
-      'http://localhost:5173',
-      'http://localhost:3000',
-      process.env.CLIENT_URL,
-    ].filter(Boolean);
 
     if (isDev) {
       if (!origin || origin.includes('localhost') || origin.includes('127.0.0.1') || origin.includes('192.168')) {
@@ -95,15 +107,14 @@ app.use(cors({
       }
     }
 
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin || allowedOrigins.has(normalizeOrigin(origin))) {
       callback(null, true);
     } else {
-      if (process.env.NODE_ENV === 'production') {
-        callback(new Error('Not allowed by CORS'));
-      } else {
-        console.log('CORS blocked origin:', origin);
-        callback(new Error('Not allowed by CORS'));
-      }
+      console.warn(`CORS rejected origin: ${origin}`);
+      const error = new Error(`Origin is not allowed by CORS: ${origin}`);
+      error.status = 403;
+      error.isOperational = true;
+      callback(error);
     }
   },
   credentials: true,
@@ -115,6 +126,10 @@ app.use(cors({
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 app.use(cookieParser());
+
+// NoSQL injection prevention. Run after body parsing; CORS remains ahead of
+// this middleware so browser preflight requests can finish without parsing.
+app.use(sanitizeData());
 
 // Compression
 app.use(compression());
